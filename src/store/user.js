@@ -1,0 +1,50 @@
+import { defineStore } from 'pinia'
+import { login as loginApi, logout as logoutApi, getUserInfo as getUserInfoApi } from '@/api/auth'
+import { getToken, setToken, removeToken } from '@/utils/auth'
+import { usePermissionStore } from './permission'
+
+export const useUserStore = defineStore('user', {
+  state: () => ({
+    token: getToken() || '',
+    userInfo: {},
+    roles: [],
+    permissions: []
+  }),
+  actions: {
+    async login(loginForm) {
+      const res = await loginApi(loginForm)
+      this.token = res.data.token
+      setToken(res.data.token)
+      return res
+    },
+    async getUserInfo() {
+      const res = await getUserInfoApi()
+      const { user, roles, menus, permissions } = res.data
+      this.userInfo = user
+      this.roles = roles
+      this.permissions = permissions
+
+      const permissionStore = usePermissionStore()
+      permissionStore.generateRoutes(menus)
+
+      return res.data
+    },
+    async logout() {
+      try {
+        await logoutApi()
+      } catch (e) {
+        // ignore
+      }
+      this.token = ''
+      this.userInfo = {}
+      this.roles = []
+      this.permissions = []
+      removeToken()
+      const permissionStore = usePermissionStore()
+      permissionStore.resetRoutes()
+    },
+    hasPermission(key) {
+      return this.permissions.includes(key)
+    }
+  }
+})
