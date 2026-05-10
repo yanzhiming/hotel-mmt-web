@@ -2,85 +2,125 @@
   <div class="sales-map-container">
     <div class="map-layout">
       <div class="map-left-panel">
-        <!-- 酒店选择器 - 悬浮在地图上方 -->
-        <div v-if="tiandituToken" class="hotel-selector-float">
-          <span class="hotel-selector-label">选择酒店：</span>
-          <el-select v-model="selectedHotelId" filterable placeholder="请选择" size="small" :style="{ width: '160px' }"
-            @change="onHotelChange">
-            <el-option v-for="h in hotels" :key="h.id" :label="`${h.hotel_name}`" :value="h.id" />
-          </el-select>
-        </div>
-
-        <!-- 操作按钮 - 悬浮在地图右上角 -->
-        <div v-if="tiandituToken" class="action-button-float">
-          <el-button type="primary" size="small" icon="Search" @click="openSearchModal" />
-          <el-button type="primary" size="small" icon="List" @click="openCompanyModal" />
-          <el-button type="success" size="small" icon="Plus" :disabled="!tempMarkerPosition"
-            @click="startAddCompany">添加</el-button>
-        </div>
-
-        <tdt-map :center="mapCenter" :zoom="mapZoom"
-          :controls="[{ name: 'Zoom', position: 'bottomright' }]"
-          @click="handleMapClick" @contextmenu="handleMapRightClick" @init="handleMapInit">
-          <!-- 临时标记点 - 用于添加公司时显示 -->
-          <tdt-marker v-if="tempMarkerPosition" :position="tempMarkerPosition" :options="tempMarkerOptions" />
-          <!-- 酒店标记 -->
-          <template v-if="mapLoaded">
-            <tdt-marker v-for="hotel in hotels" :key="hotel.id"
-              :position="[parseFloat(hotel.longitude), parseFloat(hotel.latitude)]" :options="getMarkerOptions()"
-              @click="handleHotelClick(hotel)" />
-            <!-- 酒店名称标签 -->
-            <tdt-label v-for="hotel in hotels" :key="'label-' + hotel.id"
-              :position="[parseFloat(hotel.longitude), parseFloat(hotel.latitude)]" :text="hotel.hotel_name"
-              :offset="[0, -30]" />
-          </template>
-          <!-- 搜索选中的标记点 -->
-          <tdt-marker v-if="searchMarker" :position="searchMarker" :options="searchMarkerOptions" />
-
-          <!-- 酒店选中的标记点 -->
-          <tdt-marker v-if="selectedHotelMarker" :position="selectedHotelMarker"
-            :options="selectedHotelMarkerOptions" />
-
-          <!-- 3公里直径范围圈（半径1.5公里）- 只在选中酒店时显示 -->
-          <tdt-circle v-if="selectedHotelMarker" :center="selectedHotelMarker" :radius="1500" color="#10b981"
-            fillColor="#10b981" :opacity="0.8" :fillOpacity="0.1" :weight="2" />
-
-          <!-- 5公里直径范围圈（半径2.5公里）- 只在选中酒店时显示 -->
-          <tdt-circle v-if="selectedHotelMarker" :center="selectedHotelMarker" :radius="2500" color="#f59e0b"
-            fillColor="#f59e0b" :opacity="0.8" :fillOpacity="0.08" :weight="2" />
-
-          <!-- 3公里距离标注虚线 - 只在选中酒店时显示 -->
-          <tdt-polyline v-if="selectedHotelMarker" :path="getDistanceLinePath(1500, selectedHotelMarker)"
-            color="#10b981" :opacity="0.8" :weight="2" lineStyle="dashed" />
-
-          <!-- 5公里距离标注虚线 - 只在选中酒店时显示 -->
-          <tdt-polyline v-if="selectedHotelMarker" :path="getDistanceLinePath(2500, selectedHotelMarker)"
-            color="#f59e0b" :opacity="0.8" :weight="2" lineStyle="dashed" />
-
-          <!-- 10公里直径范围圈（半径5公里）- 只在选中酒店时显示 -->
-          <tdt-circle v-if="selectedHotelMarker" :center="selectedHotelMarker" :radius="5000" color="#ef4444"
-            fillColor="#ef4444" :opacity="0.8" :fillOpacity="0.06" :weight="2" />
-
-          <!-- 10公里距离标注虚线 - 只在选中酒店时显示 -->
-          <tdt-polyline v-if="selectedHotelMarker" :path="getDistanceLinePath(5000, selectedHotelMarker)"
-            color="#ef4444" :opacity="0.8" :weight="2" lineStyle="dashed" />
-        </tdt-map>
-
-        <!-- 距离范围图例 -->
-        <div class="map-legend">
-          <div class="legend-item">
-            <span class="legend-line green"></span>
-            <span class="legend-text">3公里</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-line orange"></span>
-            <span class="legend-text">5公里</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-line red"></span>
-            <span class="legend-text">10公里</span>
+        <!-- 天地图 Token 未配置提示 -->
+        <div v-if="!tiandituToken" class="token-warning-overlay">
+          <div class="token-warning-content">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="token-warning-icon">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <p class="token-warning-text">未配置地图服务，请联系管理员</p>
           </div>
         </div>
+
+        <!-- 地图内容 - 仅当配置了 Token 时显示 -->
+        <template v-if="tiandituToken">
+          <!-- 酒店选择器 - 悬浮在地图上方 -->
+          <div class="hotel-selector-float">
+            <span class="hotel-selector-label">选择酒店：</span>
+            <el-select v-model="selectedHotelId" filterable placeholder="请选择" size="small" :style="{ width: '160px' }"
+              @change="onHotelChange">
+              <el-option v-for="h in hotels" :key="h.id" :label="h.hotel_name || h.name || '未知酒店'" :value="h.id" />
+            </el-select>
+          </div>
+
+          <!-- 操作按钮 - 悬浮在地图右上角 -->
+          <div class="action-button-float">
+            <el-button type="primary" size="small" @click="openSearchModal">
+              <el-icon><Search /></el-icon>
+              <span class="btn-text">搜索</span>
+            </el-button>
+            <el-button type="primary" size="small" @click="openCompanyModal">
+              <el-icon><List /></el-icon>
+              <span class="btn-text">公司</span>
+            </el-button>
+            <el-button type="success" size="small" :disabled="!tempMarkerPosition"
+              @click="startAddCompany">
+              <el-icon><Plus /></el-icon>
+              <span class="btn-text">添加</span>
+            </el-button>
+          </div>
+
+          <tdt-map :center="mapCenter" :zoom="mapZoom"
+            @click="handleMapClick" @contextmenu="handleMapRightClick" @init="handleMapInit">
+            <!-- 临时标记点 - 用于添加公司时显示 -->
+            <tdt-marker v-if="tempMarkerPosition" :position="tempMarkerPosition" :options="tempMarkerOptions" />
+            <!-- 酒店标记 -->
+            <template v-if="mapLoaded">
+              <tdt-marker v-for="hotel in hotels" :key="hotel.id"
+                :position="[parseFloat(hotel.longitude), parseFloat(hotel.latitude)]" :options="getMarkerOptions()"
+                @click="handleHotelClick(hotel)" />
+              <!-- 酒店名称标签 -->
+              <tdt-label v-for="hotel in hotels" :key="'label-' + hotel.id"
+                :position="[parseFloat(hotel.longitude), parseFloat(hotel.latitude)]" :text="hotel.hotel_name"
+                :offset="[0, -30]" />
+            </template>
+            <!-- 搜索选中的标记点 -->
+            <tdt-marker v-if="searchMarker" :position="searchMarker" :options="searchMarkerOptions" />
+
+            <!-- 酒店选中的标记点 -->
+            <tdt-marker v-if="selectedHotelMarker" :position="selectedHotelMarker"
+              :options="selectedHotelMarkerOptions" />
+
+            <!-- 用户定位标记点 -->
+            <tdt-marker v-if="userLocationMarker" :position="userLocationMarker"
+              :options="userLocationMarkerOptions" />
+
+            <!-- 3公里直径范围圈（半径1.5公里）- 只在选中酒店时显示 -->
+            <tdt-circle v-if="selectedHotelMarker" :center="selectedHotelMarker" :radius="1500" color="#10b981"
+              fillColor="#10b981" :opacity="0.8" :fillOpacity="0.1" :weight="2" />
+
+            <!-- 5公里直径范围圈（半径2.5公里）- 只在选中酒店时显示 -->
+            <tdt-circle v-if="selectedHotelMarker" :center="selectedHotelMarker" :radius="2500" color="#f59e0b"
+              fillColor="#f59e0b" :opacity="0.8" :fillOpacity="0.08" :weight="2" />
+
+            <!-- 3公里距离标注虚线 - 只在选中酒店时显示 -->
+            <tdt-polyline v-if="selectedHotelMarker" :path="getDistanceLinePath(1500, selectedHotelMarker)"
+              color="#10b981" :opacity="0.8" :weight="2" lineStyle="dashed" />
+
+            <!-- 5公里距离标注虚线 - 只在选中酒店时显示 -->
+            <tdt-polyline v-if="selectedHotelMarker" :path="getDistanceLinePath(2500, selectedHotelMarker)"
+              color="#f59e0b" :opacity="0.8" :weight="2" lineStyle="dashed" />
+
+            <!-- 10公里直径范围圈（半径5公里）- 只在选中酒店时显示 -->
+            <tdt-circle v-if="selectedHotelMarker" :center="selectedHotelMarker" :radius="5000" color="#ef4444"
+              fillColor="#ef4444" :opacity="0.8" :fillOpacity="0.06" :weight="2" />
+
+            <!-- 10公里距离标注虚线 - 只在选中酒店时显示 -->
+            <tdt-polyline v-if="selectedHotelMarker" :path="getDistanceLinePath(5000, selectedHotelMarker)"
+              color="#ef4444" :opacity="0.8" :weight="2" lineStyle="dashed" />
+
+            <!-- 地图控制按钮 - 右下角（缩放 + 定位） -->
+            <div class="map-control-float">
+              <el-button size="small" circle @click="handleZoomIn" title="放大">
+                <el-icon><Plus /></el-icon>
+              </el-button>
+              <el-button size="small" circle @click="handleZoomOut" title="缩小">
+                <el-icon><Minus /></el-icon>
+              </el-button>
+              <div class="map-control-divider" />
+              <el-button type="warning" size="small" circle @click="handleGeolocate" :loading="geolocating"
+                title="定位到我的位置">
+                <el-icon><Aim /></el-icon>
+              </el-button>
+            </div>
+          </tdt-map>
+          <!-- 距离范围图例 -->
+          <div class="map-legend">
+            <div class="legend-item">
+              <span class="legend-line green"></span>
+              <span class="legend-text">3公里</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-line orange"></span>
+              <span class="legend-text">5公里</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-line red"></span>
+              <span class="legend-text">10公里</span>
+            </div>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -108,42 +148,12 @@
               </el-icon>
             </template>
           </el-input>
-          <el-button type="primary" size="small" @click="openAddCompanyModal(companyTabActive)"
-            style="margin-left: 10px;">新增</el-button>
+          <el-button type="primary" size="small" @click="openAddCompanyModal('pending')"
+            style="margin-left: 10px;">新增待签约</el-button>
+          <el-button type="success" size="small" @click="openAddCompanyModal('signed')"
+            style="margin-left: 10px;">新增已签约</el-button>
         </div>
         <el-tabs v-model="companyTabActive" class="company-tabs">
-          <el-tab-pane label="目标客户" name="target">
-            <div class="table-scroll-wrapper">
-              <el-table ref="targetTableRef" :data="targetCustomerList" border :height="companyTableHeight"
-                style="width: 100%" :row-class-name="getCompanyRowClass">
-                <el-table-column fixed prop="name" label="公司名称" width="150">
-                  <template #default="scope">
-                    <span class="searchable-text" :class="{ 'highlight': isHighlighted(scope.row, 'target') }"
-                      @click="searchByText(scope.row.name)">{{ scope.row.name }}</span>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="legal_representative" label="法定代表人" width="120" />
-                <el-table-column prop="insurance_count" label="参保人数" width="100" />
-                <el-table-column prop="phone" label="联系电话" width="130" />
-                <el-table-column prop="register_address" label="注册地址" width="300">
-                  <template #default="scope">
-                    <span class="searchable-text address-text" @click="searchByText(scope.row.register_address)">{{
-                      scope.row.register_address }}</span>
-                  </template>
-                </el-table-column>
-                <el-table-column fixed="right" label="操作" width="120">
-                  <template #default="scope">
-                    <div class="action-buttons">
-                      <el-button size="small" type="primary" :icon="Edit" @click="editCompany(scope.row, 'target')"
-                        title="编辑" />
-                      <el-button size="small" type="danger" :icon="Delete" @click="deleteCompany(scope.row, 'target')"
-                        title="删除" />
-                    </div>
-                  </template>
-                </el-table-column>
-              </el-table>
-            </div>
-          </el-tab-pane>
           <el-tab-pane label="待签约" name="pending">
             <div class="table-scroll-wrapper">
               <el-table ref="pendingTableRef" :data="pendingCompanyList" border :height="companyTableHeight"
@@ -153,23 +163,29 @@
                     <span :class="{ 'highlight': isHighlighted(scope.row, 'pending') }">{{ scope.row.name }}</span>
                   </template>
                 </el-table-column>
-                <el-table-column prop="address" label="地址" width="300" />
-                <el-table-column prop="contact_name" label="负责人姓名" width="120" />
+                <el-table-column prop="contact_name" label="联系人" width="120" />
                 <el-table-column prop="contact_phone" label="联系方式" width="130" />
-                <el-table-column prop="remark" label="备注" width="200" />
+                <el-table-column prop="register_address" label="注册地址" width="300">
+                  <template #default="scope">
+                    <span class="searchable-text address-text" @click="searchByText(scope.row.register_address)">{{
+                      scope.row.register_address }}</span>
+                  </template>
+                </el-table-column>
                 <el-table-column label="直线距离" width="120">
                   <template #default="scope">
                     {{ getCompanyDistance(scope.row) }}
                   </template>
                 </el-table-column>
-                <el-table-column fixed="right" label="操作" width="180">
+                <el-table-column fixed="right" label="操作" width="200">
                   <template #default="scope">
                     <div class="action-buttons">
                       <el-button size="small" :icon="MapLocation" @click="selectCompany(scope.row)" title="定位" />
                       <el-button size="small" type="primary" :icon="Edit" @click="editCompany(scope.row, 'pending')"
                         title="编辑" />
+                      <el-button size="small" type="success" :icon="CircleCheck" @click="changeStatus(scope.row, 'pending', 'signed')"
+                        title="转为已签约" />
                       <el-button size="small" type="danger" :icon="Delete" @click="deleteCompany(scope.row, 'pending')"
-                        title="删除" />
+                        title="解绑" />
                     </div>
                   </template>
                 </el-table-column>
@@ -185,23 +201,29 @@
                     <span :class="{ 'highlight': isHighlighted(scope.row, 'signed') }">{{ scope.row.name }}</span>
                   </template>
                 </el-table-column>
-                <el-table-column prop="address" label="地址" width="300" />
-                <el-table-column prop="contact_name" label="负责人姓名" width="120" />
+                <el-table-column prop="contact_name" label="联系人" width="120" />
                 <el-table-column prop="contact_phone" label="联系方式" width="130" />
-                <el-table-column prop="remark" label="备注" width="200" />
+                <el-table-column prop="register_address" label="注册地址" width="300">
+                  <template #default="scope">
+                    <span class="searchable-text address-text" @click="searchByText(scope.row.register_address)">{{
+                      scope.row.register_address }}</span>
+                  </template>
+                </el-table-column>
                 <el-table-column label="直线距离" width="120">
                   <template #default="scope">
                     {{ getCompanyDistance(scope.row) }}
                   </template>
                 </el-table-column>
-                <el-table-column fixed="right" label="操作" width="180">
+                <el-table-column fixed="right" label="操作" width="200">
                   <template #default="scope">
                     <div class="action-buttons">
                       <el-button size="small" :icon="MapLocation" @click="selectCompany(scope.row)" title="定位" />
                       <el-button size="small" type="primary" :icon="Edit" @click="editCompany(scope.row, 'signed')"
                         title="编辑" />
+                      <el-button size="small" type="warning" :icon="RefreshLeft" @click="changeStatus(scope.row, 'signed', 'pending')"
+                        title="转为待签约" />
                       <el-button size="small" type="danger" :icon="Delete" @click="deleteCompany(scope.row, 'signed')"
-                        title="删除" />
+                        title="解绑" />
                     </div>
                   </template>
                 </el-table-column>
@@ -214,88 +236,39 @@
 
     <!-- 添加/编辑公司模态框 -->
     <el-dialog v-model="addCompanyModalVisible" :title="editingCompany ? '编辑公司' : '添加公司'"
-      :width="isPc ? '400px' : '90%'" :z-index="100000" :draggable="isPc" :center="true" @close="closeAddCompanyModal">
+      :width="isPc ? '500px' : '90%'" :z-index="100000" :draggable="isPc" :center="true" @close="closeAddCompanyModal">
       <div class="add-company-form-scroll">
-        <el-form :label-position="isPc ? 'left' : 'top'" :label-width="isPc ? '90px' : 'auto'">
-          <el-form-item label="绑定酒店">
-            <el-input v-model="selectedHotelName" placeholder="未选择酒店" :disabled="true" />
+        <el-form ref="companyFormRef" :model="companyForm" :label-position="isPc ? 'left' : 'top'" :label-width="isPc ? '100px' : 'auto'">
+          <el-form-item label="绑定酒店" prop="hotelId" required>
+            <el-select v-model="companyForm.hotelId" placeholder="请选择酒店">
+              <el-option v-for="h in hotels" :key="h.id || h.hotel_name" :label="h.hotel_name || h.name || '未知酒店'" :value="(h.id !== undefined && h.id !== null) ? h.id : h.hotel_name" />
+            </el-select>
           </el-form-item>
-          <el-form-item label="公司名称">
-            <el-input v-model="newCompanyName" placeholder="请输入公司名称" />
+          <el-form-item label="公司名称" prop="name" required>
+            <el-input v-model="companyForm.name" placeholder="请输入公司名称" />
           </el-form-item>
-          <!-- 目标客户专属字段 -->
-          <template v-if="newCompanyStatus === 'target'">
-            <el-form-item label="法定代表人">
-              <el-input v-model="newCompanyLegalRepresentative" placeholder="请输入法定代表人" />
-            </el-form-item>
-            <el-form-item label="参保人数">
-              <el-input-number v-model="newCompanyInsuranceCount" :min="0" placeholder="请输入参保人数" style="width: 100%" />
-            </el-form-item>
-            <el-form-item label="联系电话">
-              <el-input v-model="newCompanyPhone" placeholder="请输入联系电话" />
-            </el-form-item>
-            <el-form-item label="注册地址">
-              <el-input v-model="newCompanyAddress" placeholder="请输入注册地址" />
-            </el-form-item>
-            <el-form-item label="经纬度">
-              <div class="coordinate-row">
-                <el-input v-model="newCompanyLng" placeholder="经度" disabled class="coordinate-input" />
-                <el-input v-model="newCompanyLat" placeholder="纬度" disabled class="coordinate-input" />
-              </div>
-              <el-button v-if="tiandituToken" size="small" type="primary" @click="openMapSelectModal"
-                style="margin-top: 8px;">从地图选择位置</el-button>
-            </el-form-item>
-          </template>
-          <!-- 待签约专属字段 -->
-          <template v-else-if="newCompanyStatus === 'pending'">
-            <el-form-item label="地址">
-              <el-input v-model="newCompanyAddress" placeholder="请输入地址" />
-            </el-form-item>
-            <el-form-item label="经纬度">
-              <div class="coordinate-row">
-                <el-input v-model="newCompanyLng" placeholder="经度" disabled class="coordinate-input" />
-                <el-input v-model="newCompanyLat" placeholder="纬度" disabled class="coordinate-input" />
-              </div>
-              <el-button v-if="tiandituToken" size="small" type="primary" @click="openMapSelectModal"
-                style="margin-top: 8px;">从地图选择位置</el-button>
-            </el-form-item>
-            <el-form-item label="负责人">
-              <el-input v-model="newCompanyContactName" placeholder="请输入负责人姓名" />
-            </el-form-item>
-            <el-form-item label="联系方式">
-              <el-input v-model="newCompanyContactPhone" placeholder="请输入联系方式" />
-            </el-form-item>
-            <el-form-item label="备注">
-              <el-input v-model="newCompanyRemark" type="textarea" placeholder="请输入备注信息" :rows="2" />
-            </el-form-item>
-          </template>
-          <!-- 已签约专属字段 -->
-          <template v-else>
-            <el-form-item label="地址">
-              <el-input v-model="newCompanyAddress" placeholder="请输入地址" />
-            </el-form-item>
-            <el-form-item label="经纬度">
-              <div class="coordinate-row">
-                <el-input v-model="newCompanyLng" placeholder="经度" disabled class="coordinate-input" />
-                <el-input v-model="newCompanyLat" placeholder="纬度" disabled class="coordinate-input" />
-              </div>
-              <el-button v-if="tiandituToken" size="small" type="primary" @click="openMapSelectModal"
-                style="margin-top: 8px;">从地图选择位置</el-button>
-            </el-form-item>
-            <el-form-item label="负责人">
-              <el-input v-model="newCompanyContactName" placeholder="请输入负责人姓名" />
-            </el-form-item>
-            <el-form-item label="联系方式">
-              <el-input v-model="newCompanyContactPhone" placeholder="请输入联系方式" />
-            </el-form-item>
-            <el-form-item label="备注">
-              <el-input v-model="newCompanyRemark" type="textarea" placeholder="请输入备注信息" :rows="2" />
-            </el-form-item>
-          </template>
-          <!-- 状态选择 -->
-          <el-form-item label="状态">
-            <el-radio-group v-model="newCompanyStatus">
-              <el-radio value="target">目标客户</el-radio>
+          <el-form-item label="联系人" prop="contactName">
+            <el-input v-model="companyForm.contactName" placeholder="请输入联系人姓名" />
+          </el-form-item>
+          <el-form-item label="联系方式" prop="contactPhone">
+            <el-input v-model="companyForm.contactPhone" placeholder="请输入联系方式" />
+          </el-form-item>
+          <el-form-item label="注册地址" prop="registerAddress">
+            <el-input v-model="companyForm.registerAddress" placeholder="请输入注册地址" />
+          </el-form-item>
+          <el-form-item label="经纬度" prop="lng">
+            <div class="coordinate-row">
+              <el-input v-model="companyForm.lng" placeholder="经度" disabled class="coordinate-input" />
+              <el-input v-model="companyForm.lat" placeholder="纬度" disabled class="coordinate-input" />
+            </div>
+            <el-button v-if="tiandituToken" size="small" type="primary" @click="openMapSelectModal"
+              style="margin-top: 8px;">从地图选择位置</el-button>
+          </el-form-item>
+          <el-form-item label="备注" prop="remark">
+            <el-input v-model="companyForm.remark" type="textarea" placeholder="请输入备注信息" :rows="2" />
+          </el-form-item>
+          <el-form-item label="状态" prop="status" required>
+            <el-radio-group v-model="companyForm.status">
               <el-radio value="pending">待签约</el-radio>
               <el-radio value="signed">已签约</el-radio>
             </el-radio-group>
@@ -311,23 +284,16 @@
     <!-- 地图选择位置模态框 -->
     <el-dialog v-model="mapSelectModalVisible" title="从地图选择位置" :width="isPc ? '700px' : '95%'" :z-index="100001"
       :center="true" @close="closeMapSelectModal">
-      <div class="map-select-container">
-        <div class="map-select-tip">
-          <el-icon>
-            <MapLocation />
-          </el-icon>
-          <span>点击地图选择公司位置</span>
-        </div>
-        <tdt-map class="map-select-map" :center="getMapSelectCenter()" :zoom="17" :zoomControl="false"
-          @click="handleMapSelectClick" @init="handleMapSelectInit">
-          <tdt-marker v-if="tempMarkerPosition" :position="tempMarkerPosition" :options="mapSelectMarkerOptions" />
-        </tdt-map>
-        <div v-if="tempMarkerPosition" class="map-select-coords">
-          <span>已选择位置：</span>
-          <span>经度: {{ tempMarkerPosition[0] }}</span>
-          <span>纬度: {{ tempMarkerPosition[1] }}</span>
-        </div>
-      </div>
+      <MapSelect
+        ref="mapSelectRef"
+        :key="mapSelectKey"
+        :token="tiandituToken"
+        :tip-text="'点击地图选择公司位置'"
+        :initial-center="mapSelectCenter"
+        :initial-lng="companyForm.lng"
+        :initial-lat="companyForm.lat"
+        @select="handleMapSelectConfirm"
+      />
       <template #footer>
         <el-button @click="closeMapSelectModal">取消</el-button>
         <el-button type="primary" @click="confirmMapSelect" :disabled="!tempMarkerPosition">确认选择</el-button>
@@ -337,14 +303,17 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, inject } from 'vue'
-import { ElMessage, ElIcon } from 'element-plus'
-import { MapLocation, Edit, Delete, Search } from '@element-plus/icons-vue'
+import { ref, computed, onMounted, inject, nextTick } from 'vue'
+import { ElMessage, ElMessageBox, ElIcon } from 'element-plus'
+import { MapLocation, Edit, Delete, Search, List, Plus, CircleCheck, RefreshLeft, Aim, Minus } from '@element-plus/icons-vue'
+import { useUserStore } from '@/store/user'
 import { getHotelList } from '@/api/hotel'
 import { getSetting } from '@/api/setting'
-import { getUserInfo } from '@/api/auth'
-import { getAllCompanies, createCompany, updateCompany, deleteCompany as deleteCompanyApi, checkCompanyHotelBinding } from '@/api/company'
+import { getAllCompanies, createCompany, updateCompany, unbindCompanyHotel } from '@/api/company'
 import MapSearch from '@/components/MapSearch.vue'
+import MapSelect from '@/components/MapSelect.vue'
+
+const userStore = useUserStore()
 
 // 地图相关
 const mapCenter = ref([116.397428, 39.90923])
@@ -361,8 +330,28 @@ const searchMarkerOptions = ref({})
 const selectedHotelMarker = ref(null)
 const selectedHotelMarkerOptions = ref({})
 
+// 用户定位
+const geolocating = ref(false)
+const userLocationMarker = ref(null)
+const userLocationMarkerOptions = computed(() => {
+  if (window.T && window.T.Map && window.T.Size && window.T.Point) {
+    try {
+      return {
+        icon: new window.T.Map.Icon(
+          'https://api.tianditu.gov.cn/img/markers/marker_red.png',
+          new window.T.Size(25, 34),
+          { anchor: new window.T.Point(12, 34) }
+        )
+      }
+    } catch (error) {
+      return {}
+    }
+  }
+  return {}
+})
+
 // 酒店选择
-const selectedHotelId = ref('')
+const selectedHotelId = ref(null)
 const selectedHotelName = computed(() => {
   const hotelId = parseInt(selectedHotelId.value)
   if (isNaN(hotelId)) return ''
@@ -385,33 +374,16 @@ const isPc = ref(true)
 const companyModalVisible = ref(false)
 const companyModalWidth = ref('600px')
 const companyTableHeight = ref('400px')
-const companyTabActive = ref('target')
+const companyTabActive = ref('pending')
 
 // 搜索关键词
 const searchKeyword = ref('')
 
 // 待签约公司列表
-const pendingCompanyList = ref([
-  { id: 1, name: '北京科技有限公司', address: '北京市朝阳区科技园区', contact_name: '刘经理', contact_phone: '13900139001', lng: '116.403874', lat: '39.914885', remark: '意向客户，预计下月签约', distance: '1.2公里' },
-  { id: 2, name: '上海贸易有限公司', address: '上海市浦东新区陆家嘴', contact_name: '陈总监', contact_phone: '13900139002', lng: '121.506377', lat: '31.230416', remark: '正在洽谈合作细节', distance: '2.5公里' },
-  { id: 3, name: '广州电子科技有限公司', address: '广州市天河区珠江新城', contact_name: '周主管', contact_phone: '13900139003', lng: '113.320775', lat: '23.129089', remark: '', distance: '3.8公里' }
-])
+const pendingCompanyList = ref([])
 
 // 已签约公司列表
-const signedCompanyList = ref([
-  { id: 4, name: '深圳软件有限公司', address: '深圳市南山区科技园', contact_name: '吴经理', contact_phone: '13900139004', lng: '113.942224', lat: '22.543099', remark: '长期合作伙伴', distance: '4.1公里' },
-  { id: 5, name: '杭州网络科技有限公司', address: '杭州市西湖区文三路', contact_name: '郑总监', contact_phone: '13900139005', lng: '120.153576', lat: '30.287459', remark: '年度服务合同', distance: '5.3公里' },
-  { id: 6, name: '成都信息技术有限公司', address: '成都市高新区天府大道', contact_name: '王主管', contact_phone: '13900139006', lng: '104.066541', lat: '30.572269', remark: '新签约客户', distance: '6.2公里' }
-])
-
-// 目标客户列表
-const targetCustomerList = ref([
-  { id: 1, name: '北京科技创新有限公司', legal_representative: '张三', insurance_count: 150, phone: '13800138001', register_address: '北京市朝阳区科技园区A座' },
-  { id: 2, name: '上海国际贸易有限公司', legal_representative: '李四', insurance_count: 80, phone: '13800138002', register_address: '上海市浦东新区陆家嘴金融中心' },
-  { id: 3, name: '广州电子科技有限公司', legal_representative: '王五', insurance_count: 200, phone: '13800138003', register_address: '广州市天河区珠江新城' },
-  { id: 4, name: '深圳智能科技有限公司', legal_representative: '赵六', insurance_count: 120, phone: '13800138004', register_address: '深圳市南山区科技园南区' },
-  { id: 5, name: '杭州互联网有限公司', legal_representative: '钱七', insurance_count: 95, phone: '13800138005', register_address: '杭州市西湖区文三路创业大厦' }
-])
+const signedCompanyList = ref([])
 
 // 公司搜索相关
 const companySearchKeyword = ref('')
@@ -425,23 +397,6 @@ const handleCompanySearch = () => {
   }
 
   const keyword = companySearchKeyword.value.trim().toLowerCase()
-
-  // 搜索目标客户
-  const targetIndex = targetCustomerList.value.findIndex(c =>
-    c.name.toLowerCase().includes(keyword)
-  )
-  if (targetIndex !== -1) {
-    companyTabActive.value = 'target'
-    highlightedCompanyId.value = targetCustomerList.value[targetIndex].id
-    highlightedCompanyType.value = 'target'
-    nextTick(() => {
-      const table = targetTableRef.value
-      if (table) {
-        table.scrollToRow(targetIndex)
-      }
-    })
-    return
-  }
 
   // 搜索待签约
   const pendingIndex = pendingCompanyList.value.findIndex(c =>
@@ -495,23 +450,23 @@ const getCompanyRowClass = ({ row }) => {
 }
 
 // 表格ref
-const targetTableRef = ref()
 const pendingTableRef = ref()
 const signedTableRef = ref()
 
 // 添加公司相关
 const addCompanyModalVisible = ref(false)
-const newCompanyName = ref('')
-const newCompanyAddress = ref('')
-const newCompanyLng = ref('')
-const newCompanyLat = ref('')
-const newCompanyStatus = ref('target')
-const newCompanyLegalRepresentative = ref('')
-const newCompanyInsuranceCount = ref(null)
-const newCompanyPhone = ref('')
-const newCompanyContactName = ref('')
-const newCompanyContactPhone = ref('')
-const newCompanyRemark = ref('')
+const companyFormRef = ref(null)
+const companyForm = ref({
+  hotelId: null,
+  name: '',
+  contactName: '',
+  contactPhone: '',
+  registerAddress: '',
+  lng: '',
+  lat: '',
+  remark: '',
+  status: 'pending'
+})
 const tPosition = ref(null)
 const editingCompany = ref(null)
 const editingCompanyType = ref('')
@@ -520,7 +475,16 @@ const tempMarkerOptions = ref({})
 // 地图选择位置模态框
 const mapSelectModalVisible = ref(false)
 const tempMarkerPosition = ref(null)
-const mapSelectMarkerOptions = ref({})
+const mapSelectRef = ref(null)
+const mapSelectKey = ref(0)
+const mapSelectCenter = computed(() => {
+  if (companyForm.value.lng && companyForm.value.lat) {
+    return [parseFloat(companyForm.value.lng), parseFloat(companyForm.value.lat)]
+  } else if (selectedHotelMarker.value && selectedHotelMarker.value.length === 2) {
+    return [selectedHotelMarker.value[0], selectedHotelMarker.value[1]]
+  }
+  return [116.397428, 39.90923]
+})
 
 // 检查是否为PC端
 const checkIsPc = () => {
@@ -530,7 +494,6 @@ const checkIsPc = () => {
 // 打开搜索模态框
 const openSearchModal = () => {
   checkIsPc()
-  // 根据屏幕宽度调整模态框宽度
   if (window.innerWidth <= 768) {
     searchModalWidth.value = '90%'
   } else {
@@ -547,13 +510,12 @@ const closeSearchModal = () => {
 // 打开公司列表模态框
 const openCompanyModal = () => {
   checkIsPc()
-  // 根据屏幕宽度调整模态框宽度和表格高度
   if (window.innerWidth <= 768) {
     companyModalWidth.value = '90%'
     companyTableHeight.value = '300px'
   } else {
-    companyModalWidth.value = '800px'
-    companyTableHeight.value = '400px'
+    companyModalWidth.value = '900px'
+    companyTableHeight.value = '450px'
   }
   companyModalVisible.value = true
 }
@@ -570,20 +532,22 @@ const handleMapClick = (e) => {
   const lng = e.lnglat.getLng()
   const lat = e.lnglat.getLat()
 
-  newCompanyLng.value = lng.toFixed(6)
-  newCompanyLat.value = lat.toFixed(6)
+  companyForm.value.lng = lng.toFixed(6)
+  companyForm.value.lat = lat.toFixed(6)
 
-  // 设置临时标记位置
   tempMarkerPosition.value = [lng, lat]
 
-  // 逆地理编码获取地址
   if (window.T && window.T.Geocoder) {
-    const geocoder = new window.T.Geocoder()
-    geocoder.getLocation(new window.T.LngLat(lng, lat), (result) => {
-      if (result && result.address) {
-        newCompanyAddress.value = result.address
-      }
-    })
+    try {
+      const geocoder = new window.T.Geocoder()
+      geocoder.getLocation(new window.T.LngLat(lng, lat), (result) => {
+        if (result && result.address) {
+          companyForm.value.registerAddress = result.address
+        }
+      })
+    } catch (error) {
+      console.warn('地理编码失败:', error)
+    }
   }
 
   ElMessage.success('已选择位置，点击右上角"添加"按钮继续')
@@ -593,9 +557,9 @@ const handleMapClick = (e) => {
 const handleMapRightClick = (e) => {
   if (tempMarkerPosition.value) {
     tempMarkerPosition.value = null
-    newCompanyLng.value = ''
-    newCompanyLat.value = ''
-    newCompanyAddress.value = ''
+    companyForm.value.lng = ''
+    companyForm.value.lat = ''
+    companyForm.value.registerAddress = ''
     ElMessage.info('已取消选点')
   }
 }
@@ -606,6 +570,11 @@ const startAddCompany = () => {
     ElMessage.warning('请先在地图上点击选择位置')
     return
   }
+  if (!selectedHotelId.value) {
+    ElMessage.warning('请先选择绑定的酒店')
+    return
+  }
+  companyForm.value.hotelId = selectedHotelId.value
   addCompanyModalVisible.value = true
 }
 
@@ -613,241 +582,149 @@ const startAddCompany = () => {
 const openAddCompanyModal = (status) => {
   editingCompany.value = null
   editingCompanyType.value = ''
-  newCompanyStatus.value = status
+  companyForm.value.status = status
+  companyForm.value.hotelId = selectedHotelId.value
   addCompanyModalVisible.value = true
 }
 
 // 关闭添加公司模态框
 const closeAddCompanyModal = () => {
   addCompanyModalVisible.value = false
-  newCompanyName.value = ''
-  newCompanyLegalRepresentative.value = ''
-  newCompanyInsuranceCount.value = null
-  newCompanyPhone.value = ''
-  newCompanyAddress.value = ''
-  newCompanyLng.value = ''
-  newCompanyLat.value = ''
-  newCompanyStatus.value = 'target'
-  newCompanyContactName.value = ''
-  newCompanyContactPhone.value = ''
-  newCompanyRemark.value = ''
+  companyForm.value = {
+    hotelId: null,
+    name: '',
+    contactName: '',
+    contactPhone: '',
+    registerAddress: '',
+    lng: '',
+    lat: '',
+    remark: '',
+    status: 'pending'
+  }
+  if (companyFormRef.value) {
+    companyFormRef.value.resetFields()
+  }
   editingCompany.value = null
   editingCompanyType.value = ''
-
-  // 清除临时标记
   tempMarkerPosition.value = null
 }
 
 // 保存新公司
 const saveNewCompany = async () => {
-  // 根据状态验证必填项
-  if (!newCompanyName.value) {
+  if (!companyForm.value.name) {
     ElMessage.warning('请输入公司名称')
     return
   }
-  // 检查是否选择了酒店
   if (!selectedHotelId.value) {
-    ElMessage.warning('请先选择绑定的酒店')
+    ElMessage.warning('请选择绑定的酒店')
     return
   }
-  // 待签约：负责人、联系方式必填
-  if (newCompanyStatus.value === 'pending') {
-    if (!newCompanyContactName.value) {
-      ElMessage.warning('待签约公司请填写负责人')
-      return
-    }
-    if (!newCompanyContactPhone.value) {
-      ElMessage.warning('待签约公司请填写联系方式')
-      return
-    }
-  }
 
-  // 已签约：公司名称、注册地址、经纬度、负责人、联系方式必填
-  if (newCompanyStatus.value === 'signed') {
-    if (!newCompanyAddress.value) {
-      ElMessage.warning('已签约公司请填写注册地址')
+  if (!editingCompany.value) {
+    const allCompanies = [...pendingCompanyList.value, ...signedCompanyList.value]
+    const duplicateCompany = allCompanies.find(c => c.name === companyForm.value.name)
+    if (duplicateCompany) {
+      ElMessage.warning('该酒店已绑定此公司，请勿重复添加')
       return
     }
-    if (!newCompanyLng.value || !newCompanyLat.value) {
-      ElMessage.warning('已签约公司请从地图选择位置')
-      return
-    }
-    if (!newCompanyContactName.value) {
-      ElMessage.warning('已签约公司请填写负责人')
-      return
-    }
-    if (!newCompanyContactPhone.value) {
-      ElMessage.warning('已签约公司请填写联系方式')
+  } else {
+    const allCompanies = [...pendingCompanyList.value, ...signedCompanyList.value]
+    const duplicateCompany = allCompanies.find(c => c.name === companyForm.value.name && c.id !== editingCompany.value?.id)
+    if (duplicateCompany) {
+      ElMessage.warning('公司名称已存在')
       return
     }
   }
 
   try {
     if (editingCompany.value) {
-      // 编辑模式
-      // 检查是否已绑定该酒店
-      const hotelId = selectedHotelId.value ? parseInt(selectedHotelId.value) : null
-      if (hotelId) {
-        const bindingRes = await checkCompanyHotelBinding(editingCompany.value.id, hotelId)
-        if (bindingRes.data.exists) {
-          ElMessage.info('该公司已绑定到当前酒店，将覆盖原有数据')
-        }
-      }
-      
       await updateCompany(editingCompany.value.id, {
-        hotelId: hotelId,
-        name: newCompanyName.value,
-        address: newCompanyAddress.value,
-        registerAddress: newCompanyAddress.value,
-        legalRepresentative: newCompanyLegalRepresentative.value,
-        insuranceCount: newCompanyInsuranceCount.value,
-        phone: newCompanyPhone.value,
-        contactName: newCompanyContactName.value,
-        contactPhone: newCompanyContactPhone.value,
-        lng: newCompanyLng.value,
-        lat: newCompanyLat.value,
-        remark: newCompanyRemark.value,
-        status: newCompanyStatus.value
+        hotelId: parseInt(selectedHotelId.value),
+        name: companyForm.value.name,
+        registerAddress: companyForm.value.registerAddress,
+        contactName: companyForm.value.contactName,
+        contactPhone: companyForm.value.contactPhone,
+        lng: companyForm.value.lng,
+        lat: companyForm.value.lat,
+        remark: companyForm.value.remark,
+        status: companyForm.value.status
       })
 
-      // 如果是编辑模式，检查状态是否改变
-      if (editingCompanyType.value !== newCompanyStatus.value) {
-        // 切换到待签约：负责人、联系方式必填
-        if (newCompanyStatus.value === 'pending') {
-          if (!newCompanyContactName.value) {
-            ElMessage.warning('待签约公司请填写负责人')
-            return
-          }
-          if (!newCompanyContactPhone.value) {
-            ElMessage.warning('待签约公司请填写联系方式')
-            return
-          }
+      if (editingCompanyType.value !== companyForm.value.status) {
+        const oldList = editingCompanyType.value === 'pending' ? pendingCompanyList.value : signedCompanyList.value
+        const newList = companyForm.value.status === 'pending' ? pendingCompanyList.value : signedCompanyList.value
+        
+        const index = oldList.findIndex(c => c.id === editingCompany.value.id)
+        if (index > -1) {
+          oldList.splice(index, 1)
         }
 
-        // 切换到已签约：注册地址、经纬度、负责人、联系方式必填
-        if (newCompanyStatus.value === 'signed') {
-          if (!newCompanyAddress.value) {
-            ElMessage.warning('已签约公司请填写注册地址')
-            return
-          }
-          if (!newCompanyLng.value || !newCompanyLat.value) {
-            ElMessage.warning('已签约公司请从地图选择位置')
-            return
-          }
-          if (!newCompanyContactName.value) {
-            ElMessage.warning('已签约公司请填写负责人')
-            return
-          }
-          if (!newCompanyContactPhone.value) {
-            ElMessage.warning('已签约公司请填写联系方式')
-            return
-          }
-        }
+        editingCompany.value.name = companyForm.value.name
+        editingCompany.value.register_address = companyForm.value.registerAddress || '暂无地址'
+        editingCompany.value.contact_name = companyForm.value.contactName || '暂无'
+        editingCompany.value.contact_phone = companyForm.value.contactPhone || '暂无'
+        editingCompany.value.lng = companyForm.value.lng
+        editingCompany.value.lat = companyForm.value.lat
+        editingCompany.value.remark = companyForm.value.remark
+        editingCompany.value.status = companyForm.value.status
 
-        // 从原列表移除
-        if (editingCompanyType.value === 'target') {
-          const index = targetCustomerList.value.findIndex(c => c.id === editingCompany.value.id)
-          if (index > -1) {
-            targetCustomerList.value.splice(index, 1)
-          }
-        } else if (editingCompanyType.value === 'pending') {
-          const index = pendingCompanyList.value.findIndex(c => c.id === editingCompany.value.id)
-          if (index > -1) {
-            pendingCompanyList.value.splice(index, 1)
-          }
-        } else if (editingCompanyType.value === 'signed') {
-          const index = signedCompanyList.value.findIndex(c => c.id === editingCompany.value.id)
-          if (index > -1) {
-            signedCompanyList.value.splice(index, 1)
-          }
-        }
+        newList.push(editingCompany.value)
 
-        // 更新公司状态
-        editingCompany.value.status = newCompanyStatus.value
-        editingCompany.value.name = newCompanyName.value
-        editingCompany.value.address = newCompanyAddress.value || '暂无地址'
-        editingCompany.value.register_address = newCompanyAddress.value || '暂无地址'
-        editingCompany.value.legal_representative = newCompanyLegalRepresentative.value || ''
-        editingCompany.value.insurance_count = newCompanyInsuranceCount.value
-        editingCompany.value.phone = newCompanyPhone.value || ''
-        editingCompany.value.lng = newCompanyLng.value
-        editingCompany.value.lat = newCompanyLat.value
-        editingCompany.value.contact_name = newCompanyContactName.value || '暂无'
-        editingCompany.value.contact_phone = newCompanyContactPhone.value || '暂无'
-        editingCompany.value.remark = newCompanyRemark.value
-
-        // 添加到新状态列表
-        if (newCompanyStatus.value === 'pending') {
-          pendingCompanyList.value.push(editingCompany.value)
-        } else if (newCompanyStatus.value === 'signed') {
-          signedCompanyList.value.push(editingCompany.value)
-        } else {
-          targetCustomerList.value.push(editingCompany.value)
-        }
-
-        ElMessage.success('公司已移动到' + (newCompanyStatus.value === 'pending' ? '待签约' : newCompanyStatus.value === 'signed' ? '已签约' : '目标客户') + '列表')
+        ElMessage.success('公司已移动到' + (companyForm.value.status === 'pending' ? '待签约' : '已签约') + '列表')
       } else {
-        // 状态未改变，只更新数据
-        editingCompany.value.name = newCompanyName.value
-        editingCompany.value.address = newCompanyAddress.value || '暂无地址'
-        editingCompany.value.register_address = newCompanyAddress.value || '暂无地址'
-        editingCompany.value.legal_representative = newCompanyLegalRepresentative.value || ''
-        editingCompany.value.insurance_count = newCompanyInsuranceCount.value
-        editingCompany.value.phone = newCompanyPhone.value || ''
-        editingCompany.value.lng = newCompanyLng.value
-        editingCompany.value.lat = newCompanyLat.value
-        editingCompany.value.contact_name = newCompanyContactName.value || '暂无'
-        editingCompany.value.contact_phone = newCompanyContactPhone.value || '暂无'
-        editingCompany.value.remark = newCompanyRemark.value
+        editingCompany.value.name = companyForm.value.name
+        editingCompany.value.register_address = companyForm.value.registerAddress || '暂无地址'
+        editingCompany.value.contact_name = companyForm.value.contactName || '暂无'
+        editingCompany.value.contact_phone = companyForm.value.contactPhone || '暂无'
+        editingCompany.value.lng = companyForm.value.lng
+        editingCompany.value.lat = companyForm.value.lat
+        editingCompany.value.remark = companyForm.value.remark
+        editingCompany.value.status = companyForm.value.status
         ElMessage.success('修改成功')
       }
     } else {
-      // 新增模式
       const response = await createCompany({
-        hotelId: selectedHotelId.value ? parseInt(selectedHotelId.value) : null,
-        name: newCompanyName.value,
-        address: newCompanyAddress.value,
-        registerAddress: newCompanyAddress.value,
-        legalRepresentative: newCompanyLegalRepresentative.value,
-        insuranceCount: newCompanyInsuranceCount.value,
-        phone: newCompanyPhone.value,
-        contactName: newCompanyContactName.value,
-        contactPhone: newCompanyContactPhone.value,
-        lng: newCompanyLng.value,
-        lat: newCompanyLat.value,
-        remark: newCompanyRemark.value,
-        status: newCompanyStatus.value
+        hotelId: parseInt(selectedHotelId.value),
+        name: companyForm.value.name,
+        registerAddress: companyForm.value.registerAddress,
+        contactName: companyForm.value.contactName,
+        contactPhone: companyForm.value.contactPhone,
+        lng: companyForm.value.lng,
+        lat: companyForm.value.lat,
+        remark: companyForm.value.remark,
+        status: companyForm.value.status
       })
+
+      const isExistingCompany = response.data?.isExistingCompany
 
       const newCompany = {
         id: response.data.id,
-        name: newCompanyName.value,
-        address: newCompanyAddress.value || '暂无地址',
-        register_address: newCompanyAddress.value || '暂无地址',
-        legal_representative: newCompanyLegalRepresentative.value || '',
-        insurance_count: newCompanyInsuranceCount.value,
-        phone: newCompanyPhone.value || '',
-        lng: newCompanyLng.value,
-        lat: newCompanyLat.value,
-        contact_name: newCompanyContactName.value || '暂无',
-        contact_phone: newCompanyContactPhone.value || '暂无',
-        remark: newCompanyRemark.value,
-        status: newCompanyStatus.value,
+        name: companyForm.value.name,
+        register_address: companyForm.value.registerAddress || '暂无地址',
+        contact_name: companyForm.value.contactName || '暂无',
+        contact_phone: companyForm.value.contactPhone || '暂无',
+        lng: companyForm.value.lng,
+        lat: companyForm.value.lat,
+        remark: companyForm.value.remark,
+        status: companyForm.value.status,
         distance: '0公里'
       }
 
-      if (newCompanyStatus.value === 'pending') {
+      if (companyForm.value.status === 'pending') {
         pendingCompanyList.value.push(newCompany)
-      } else if (newCompanyStatus.value === 'signed') {
-        signedCompanyList.value.push(newCompany)
       } else {
-        targetCustomerList.value.push(newCompany)
+        signedCompanyList.value.push(newCompany)
       }
 
-      ElMessage.success('添加成功')
+      if (isExistingCompany) {
+        ElMessage.success('该公司已在企业列表池中，已为当前酒店添加绑定')
+      } else {
+        ElMessage.success('添加成功')
+      }
     }
   } catch (error) {
-    ElMessage.error('保存失败')
+    const msg = error?.response?.data?.message || error?.message || '保存失败'
+    ElMessage.error(msg)
   }
 
   closeAddCompanyModal()
@@ -858,87 +735,74 @@ const editCompany = (company, type) => {
   editingCompany.value = company
   editingCompanyType.value = type
 
-  newCompanyName.value = company.name || ''
-  newCompanyLegalRepresentative.value = company.legal_representative || ''
-  newCompanyInsuranceCount.value = company.insurance_count || null
-  newCompanyPhone.value = company.phone || ''
-  newCompanyAddress.value = company.address || company.register_address || ''
-  newCompanyLng.value = company.lng || ''
-  newCompanyLat.value = company.lat || ''
-  newCompanyContactName.value = company.contact_name || ''
-  newCompanyContactPhone.value = company.contact_phone || company.phone || ''
-  newCompanyRemark.value = company.remark || ''
-
-  // 设置当前状态
-  newCompanyStatus.value = type
+  companyForm.value.hotelId = selectedHotelId.value
+  companyForm.value.name = company.name || ''
+  companyForm.value.registerAddress = company.register_address || company.address || ''
+  companyForm.value.lng = company.lng || ''
+  companyForm.value.lat = company.lat || ''
+  companyForm.value.contactName = company.contact_name || ''
+  companyForm.value.contactPhone = company.contact_phone || ''
+  companyForm.value.remark = company.remark || ''
+  companyForm.value.status = type
 
   addCompanyModalVisible.value = true
 }
 
-// 获取地图选择模态框的中心点
-const getMapSelectCenter = () => {
-  // 优先级：
-  // 1. 如果表单已有经纬度，使用表单的经纬度
-  // 2. 如果已选择酒店，使用酒店的经纬度
-  // 3. 默认使用北京的坐标
-  if (newCompanyLng.value && newCompanyLat.value) {
-    return [parseFloat(newCompanyLng.value), parseFloat(newCompanyLat.value)]
-  } else if (selectedHotelMarker.value && selectedHotelMarker.value.length === 2) {
-    return [selectedHotelMarker.value[0], selectedHotelMarker.value[1]]
-  } else {
-    return [116.397428, 39.90923]
-  }
+// 切换状态
+const changeStatus = (company, fromType, toType) => {
+  ElMessageBox.confirm(
+    `确定要将 "${company.name}" 从${fromType === 'pending' ? '待签约' : '已签约'}转为${toType === 'pending' ? '待签约' : '已签约'}吗？`,
+    '确认切换状态',
+    {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }
+  ).then(async () => {
+    try {
+      await updateCompany(company.id, {
+        hotelId: parseInt(selectedHotelId.value),
+        status: toType
+      })
+
+      const fromList = fromType === 'pending' ? pendingCompanyList.value : signedCompanyList.value
+      const toList = toType === 'pending' ? pendingCompanyList.value : signedCompanyList.value
+      
+      const index = fromList.findIndex(c => c.id === company.id)
+      if (index > -1) {
+        fromList.splice(index, 1)
+      }
+
+      company.status = toType
+      toList.push(company)
+
+      ElMessage.success('状态切换成功')
+    } catch (error) {
+      ElMessage.error('操作失败')
+    }
+  }).catch(() => {
+    ElMessage.info('已取消操作')
+  })
 }
 
 // 打开地图选择位置模态框
 const openMapSelectModal = () => {
-  // 初始化标记选项
-  if (window.T && window.T.Map && window.T.Size && window.T.Point) {
-    mapSelectMarkerOptions.value = {
-      icon: new window.T.Map.Icon(
-        'https://api.tianditu.gov.cn/img/markers/marker_red.png',
-        new window.T.Size(21, 25),
-        { anchor: new window.T.Point(10, 25) }
-      )
-    }
+  mapSelectKey.value++
+  tempMarkerPosition.value = null
+  
+  if (companyForm.value.lng && companyForm.value.lat) {
+    tempMarkerPosition.value = [parseFloat(companyForm.value.lng), parseFloat(companyForm.value.lat)]
   }
 
-  // 设置初始标记位置：
-  // 1. 如果表单已有经纬度，使用表单的经纬度
-  // 2. 否则使用选中酒店的经纬度
-  if (newCompanyLng.value && newCompanyLat.value) {
-    tempMarkerPosition.value = [parseFloat(newCompanyLng.value), parseFloat(newCompanyLat.value)]
-  } else if (selectedHotelMarker.value) {
-    tempMarkerPosition.value = [selectedHotelMarker.value[0], selectedHotelMarker.value[1]]
-  }
-
-  mapSelectModalVisible.value = true
+  nextTick(() => {
+    mapSelectModalVisible.value = true
+  })
 }
 
-// 处理地图选择点击
-const handleMapSelectClick = (e) => {
-  if (e && e.lnglat) {
-    const lng = e.lnglat.getLng()
-    const lat = e.lnglat.getLat()
-
-    // 设置临时标记位置
-    tempMarkerPosition.value = [lng, lat]
-
-    // 逆地理编码获取地址
-    if (window.T && window.T.Geocoder) {
-      const geocoder = new window.T.Geocoder()
-      geocoder.getLocation(new window.T.LngLat(lng, lat), (result) => {
-        if (result && result.address) {
-          newCompanyAddress.value = result.address
-        }
-      })
-    }
-  }
-}
-
-// 地图选择初始化
-const handleMapSelectInit = () => {
-  // 地图初始化完成后的回调
+// 处理地图选择确认
+const handleMapSelectConfirm = (data) => {
+  tempMarkerPosition.value = [parseFloat(data.lng), parseFloat(data.lat)]
+  companyForm.value.registerAddress = data.address
 }
 
 // 关闭地图选择模态框
@@ -949,8 +813,8 @@ const closeMapSelectModal = () => {
 // 确认选择位置
 const confirmMapSelect = () => {
   if (tempMarkerPosition.value) {
-    newCompanyLng.value = tempMarkerPosition.value[0].toFixed(6)
-    newCompanyLat.value = tempMarkerPosition.value[1].toFixed(6)
+    companyForm.value.lng = tempMarkerPosition.value[0].toFixed(6)
+    companyForm.value.lat = tempMarkerPosition.value[1].toFixed(6)
     ElMessage.success('位置选择成功')
   }
   closeMapSelectModal()
@@ -959,22 +823,31 @@ const confirmMapSelect = () => {
 // 加载公司列表
 const loadCompanies = async () => {
   try {
-    const response = await getAllCompanies()
+    const response = await getAllCompanies({ hotelId: selectedHotelId.value ? parseInt(selectedHotelId.value) : null })
     if (response.data) {
-      targetCustomerList.value = response.data.filter(c => c.status === 'target')
-      pendingCompanyList.value = response.data.filter(c => c.status === 'pending')
-      signedCompanyList.value = response.data.filter(c => c.status === 'signed')
+      pendingCompanyList.value = response.data.filter(c => c.status === 'pending').map(c => ({
+        ...c,
+        register_address: c.register_address || '暂无地址',
+        contact_name: c.contact_name || '暂无',
+        contact_phone: c.contact_phone || '暂无'
+      }))
+      signedCompanyList.value = response.data.filter(c => c.status === 'signed').map(c => ({
+        ...c,
+        register_address: c.register_address || '暂无地址',
+        contact_name: c.contact_name || '暂无',
+        contact_phone: c.contact_phone || '暂无'
+      }))
     }
   } catch (error) {
     ElMessage.error('加载公司列表失败')
   }
 }
 
-// 删除公司
+// 删除公司（解绑）
 const deleteCompany = (company, type) => {
-  ElMessage.confirm(
-    `确定要删除 "${company.name}" 吗？`,
-    '确认删除',
+  ElMessageBox.confirm(
+    `确定要解绑 "${company.name}" 与当前酒店的关联吗？`,
+    '确认解绑',
     {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
@@ -982,338 +855,267 @@ const deleteCompany = (company, type) => {
     }
   ).then(async () => {
     try {
-      await deleteCompanyApi(company.id)
-      let list = []
-      if (type === 'target') {
-        list = targetCustomerList.value
-      } else if (type === 'pending') {
-        list = pendingCompanyList.value
-      } else if (type === 'signed') {
-        list = signedCompanyList.value
-      }
-
+      await unbindCompanyHotel(company.id, parseInt(selectedHotelId.value))
+      
+      const list = type === 'pending' ? pendingCompanyList.value : signedCompanyList.value
       const index = list.findIndex(item => item.id === company.id)
       if (index > -1) {
         list.splice(index, 1)
-        ElMessage.success('删除成功')
+        ElMessage.success('解绑成功')
       }
     } catch (error) {
-      ElMessage.error('删除失败')
+      ElMessage.error('解绑失败')
     }
   }).catch(() => {
-    ElMessage.info('已取消删除')
+    ElMessage.info('已取消解绑')
   })
 }
 
 // 选择公司进行定位
 const selectCompany = (company) => {
   try {
-    const lngNum = parseFloat(company.lng)
-    const latNum = parseFloat(company.lat)
+    if (company.lng && company.lat) {
+      const lng = parseFloat(company.lng)
+      const lat = parseFloat(company.lat)
+      
+      mapCenter.value = [lng, lat]
+      mapZoom.value = 16
 
-    if (isNaN(lngNum) || isNaN(latNum)) {
-      ElMessage.warning('坐标格式错误')
-      return
+      searchMarker.value = [lng, lat]
+      
+      ElMessage.success('已定位到公司位置')
+    } else {
+      ElMessage.warning('该公司暂无位置信息')
     }
-
-    if (mapInstance.value) {
-      const targetPoint = new window.T.LngLat(lngNum, latNum)
-      mapInstance.value.panTo(targetPoint)
-      mapInstance.value.setZoom(14)
-    }
-
-    searchMarker.value = [lngNum, latNum]
-    selectedLng.value = company.lng
-    selectedLat.value = company.lat
-
-    closeCompanyModal()
-    ElMessage.success(`已定位到：${company.name}`)
   } catch (error) {
-    console.error('公司定位错误:', error)
-    ElMessage.error('定位失败，请重试')
+    ElMessage.error('定位失败')
   }
+  
+  closeCompanyModal()
 }
 
-// 搜索文本 - 点击公司名称或地址时触发
+// 搜索文本
 const searchByText = (text) => {
-  searchKeyword.value = text
+  if (!text) return
   closeCompanyModal()
+  searchKeyword.value = text
   openSearchModal()
 }
 
-// 获取天地图 token
-const loadTiandituToken = async () => {
+// 获取公司距离
+const getCompanyDistance = (company) => {
+  if (!company.lng || !company.lat || !selectedHotelMarker.value) {
+    return '未知'
+  }
+
   try {
-    const res = await getSetting('tianditu_token')
-    if (res.data && res.data.setting_value) {
-      tiandituToken.value = res.data.setting_value
+    const companyLng = parseFloat(company.lng)
+    const companyLat = parseFloat(company.lat)
+    const hotelLng = selectedHotelMarker.value[0]
+    const hotelLat = selectedHotelMarker.value[1]
+
+    const R = 6371
+    const dLat = (hotelLat - companyLat) * Math.PI / 180
+    const dLon = (hotelLng - companyLng) * Math.PI / 180
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(companyLat * Math.PI / 180) * Math.cos(hotelLat * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2)
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+    const distance = R * c
+
+    if (distance < 1) {
+      return (distance * 1000).toFixed(0) + '米'
+    } else {
+      return distance.toFixed(2) + '公里'
     }
   } catch (error) {
-    console.error('获取天地图 token 失败:', error)
+    return '未知'
   }
 }
 
-// 检查地图是否加载完成
-const checkMapLoaded = () => {
-  mapLoaded.value = !!window.T
-}
-
-// 隐藏天地图版权信息
-const hideTiandituCopyright = () => {
-  setTimeout(() => {
-    const copyrightElements = document.querySelectorAll('.tdt-control-copyright, .tdt-control-copyright.tdt-control')
-    copyrightElements.forEach(el => {
-      el.style.display = 'none'
-    })
-  }, 500)
-}
-
-// 添加比例尺控件
-const addScaleControl = () => {
-  if (window.T && window.T.Control && window.T.Control.Scale) {
-    const scaleControl = new window.T.Control.Scale()
-    mapInstance.value.addControl(scaleControl)
+// 处理酒店选择变化
+const onHotelChange = () => {
+  selectedHotelMarker.value = null
+  
+  if (selectedHotelId.value) {
+    const hotel = hotels.value.find(h => h.id === parseInt(selectedHotelId.value))
+    if (hotel && hotel.longitude && hotel.latitude) {
+      selectedHotelMarker.value = [parseFloat(hotel.longitude), parseFloat(hotel.latitude)]
+      mapCenter.value = selectedHotelMarker.value
+    }
   }
+  
+  loadCompanies()
+}
+
+// 地图缩放控制
+const handleZoomIn = () => {
+  if (mapInstance.value) {
+    mapInstance.value.zoomIn()
+  }
+}
+
+const handleZoomOut = () => {
+  if (mapInstance.value) {
+    mapInstance.value.zoomOut()
+  }
+}
+
+// HTML5 Geolocation 定位
+const handleGeolocate = () => {
+  if (/MicroMessenger/i.test(navigator.userAgent)) {
+    ElMessage.warning('微信内置浏览器不支持定位功能，请在系统浏览器中打开使用')
+    return
+  }
+
+  if (!navigator.geolocation) {
+    ElMessage.error('您的浏览器不支持地理定位功能')
+    return
+  }
+
+  geolocating.value = true
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const lng = position.coords.longitude
+      const lat = position.coords.latitude
+      const accuracy = position.coords.accuracy
+
+      mapCenter.value = [lng, lat]
+      mapZoom.value = 16
+
+      userLocationMarker.value = [lng, lat]
+
+      ElMessage.success(`定位成功 (误差约 ${Math.round(accuracy)}米)`)
+      geolocating.value = false
+    },
+    (error) => {
+      geolocating.value = false
+      switch (error.code) {
+        case error.PERMISSION_DENIED:
+          ElMessage.warning('您拒绝了位置权限请求，请在浏览器设置中允许')
+          break
+        case error.POSITION_UNAVAILABLE:
+          ElMessage.error('无法获取您的位置信息，请检查设备定位服务')
+          break
+        case error.TIMEOUT:
+          ElMessage.error('获取位置超时，请重试')
+          break
+        default:
+          ElMessage.error('定位失败: ' + error.message)
+      }
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 0
+    }
+  )
 }
 
 // 处理地图初始化
 const handleMapInit = (map) => {
   mapInstance.value = map
-  if (map) {
-    mapZoom.value = map.getZoom()
-    initSearchMarkerOptions()
-    hideTiandituCopyright()
-    addScaleControl()
+  mapLoaded.value = true
+}
+
+// 处理搜索选择
+const handleSearchSelect = (data) => {
+  if (data && data.lng && data.lat) {
+    selectedLng.value = data.lng
+    selectedLat.value = data.lat
     
-    // 添加缩放事件监听
-    map.addEventListener('zoomend', () => {
-      const currentZoom = map.getZoom()
-      console.log('当前地图缩放级别:', currentZoom)
-    })
+    mapCenter.value = [parseFloat(data.lng), parseFloat(data.lat)]
+    mapZoom.value = 16
+    
+    searchMarker.value = [parseFloat(data.lng), parseFloat(data.lat)]
+    
+    ElMessage.success('已定位到搜索位置')
   }
+  closeSearchModal()
 }
 
-// 初始化搜索标记选项
-const initSearchMarkerOptions = () => {
-  if (window.T && window.T.Map && window.T.Size && window.T.Point) {
-    searchMarkerOptions.value = {
-      icon: new window.T.Map.Icon(
-        'https://api.tianditu.gov.cn/img/markers/marker_blue.png',
-        new window.T.Size(21, 25),
-        { anchor: new window.T.Point(10, 25) }
-      )
-    }
-    // 初始化酒店选中标记选项（使用紫色图标区分）
-    selectedHotelMarkerOptions.value = {
-      icon: new window.T.Map.Icon(
-        'https://api.tianditu.gov.cn/img/markers/marker_purple.png',
-        new window.T.Size(21, 25),
-        { anchor: new window.T.Point(10, 25) }
-      )
-    }
-    // 初始化临时标记选项（使用绿色图标）
-    tempMarkerOptions.value = {
-      icon: new window.T.Map.Icon(
-        'https://api.tianditu.gov.cn/img/markers/marker_green.png',
-        new window.T.Size(21, 25),
-        { anchor: new window.T.Point(10, 25) }
-      )
-    }
-  }
-}
-
-// 生成标记选项
+// 获取标记选项
 const getMarkerOptions = () => {
   if (window.T && window.T.Map && window.T.Size && window.T.Point) {
-    return {
-      icon: new window.T.Map.Icon(
-        'https://api.tianditu.gov.cn/img/markers/marker_red.png',
-        new window.T.Size(21, 25),
-        { anchor: new window.T.Point(10, 25) }
-      )
+    try {
+      return {
+        icon: new window.T.Map.Icon(
+          'https://api.tianditu.gov.cn/img/markers/marker_blue.png',
+          new window.T.Size(25, 34),
+          { anchor: new window.T.Point(12, 34) }
+        )
+      }
+    } catch (error) {
+      return {}
     }
   }
   return {}
 }
 
-// 获取酒店列表
-const loadHotels = async () => {
+// 获取距离线路径
+const getDistanceLinePath = (radius, center) => {
+  const lngOffset = (radius / 111000) / Math.cos(center[1] * Math.PI / 180)
+  
+  return [
+    center,
+    [center[0] + lngOffset, center[1]]
+  ]
+}
+
+// 获取用户信息
+const getUserInfo = async () => {
   try {
-    const res = await getHotelList({ page: 1, pageSize: 100 })
-    hotels.value = res.data.list.filter(h => h.longitude && h.latitude)
+    // 可以在这里添加用户信息获取逻辑
+  } catch (error) {
+    console.error('获取用户信息失败:', error)
+  }
+}
+
+// 获取设置
+const getSettings = async () => {
+  try {
+    const response = await getSetting('tianditu_token')
+    tiandituToken.value = response.data?.setting_value || ''
+  } catch (error) {
+    tiandituToken.value = ''
+  }
+}
+
+// 获取酒店列表
+const getHotels = async () => {
+  try {
+    const response = await getHotelList()
+    // getHotelList 返回的是分页数据 { list: [...], total: N }
+    const hotelList = response.data?.list || response.data || []
+    // 过滤掉 id 为空的酒店数据
+    hotels.value = hotelList.filter(h => h && h.id !== undefined && h.id !== null)
+    
+    if (hotels.value.length > 0) {
+      // 优先选择用户绑定的酒店（通过 default_hotel_id），如果没有则选择第一个
+      const userDefaultHotelId = userStore.userInfo?.default_hotel_id
+      const boundHotel = hotels.value.find(h => h.id === userDefaultHotelId)
+      if (boundHotel) {
+        selectedHotelId.value = boundHotel.id
+      } else {
+        selectedHotelId.value = hotels.value[0].id
+      }
+      onHotelChange()
+    }
   } catch (error) {
     ElMessage.error('获取酒店列表失败')
   }
 }
 
-// 处理搜索选择
-const handleSearchSelect = (item) => {
-  try {
-    const lngNum = parseFloat(item.lng)
-    const latNum = parseFloat(item.lat)
-
-    if (isNaN(lngNum) || isNaN(latNum)) {
-      ElMessage.warning('坐标格式错误')
-      return
-    }
-
-    selectedLng.value = item.lng
-    selectedLat.value = item.lat
-    searchMarker.value = [lngNum, latNum]
-
-    if (mapInstance.value) {
-      mapInstance.value.panTo(new window.T.LngLat(lngNum, latNum))
-    }
-  } catch (error) {
-    console.error('搜索选择错误:', error)
-    ElMessage.error('定位失败，请重试')
-  }
-}
-
-// 处理酒店选择变化
-const onHotelChange = (hotelId) => {
-  if (!hotelId) {
-    selectedHotelMarker.value = null
-    return
-  }
-
-  const hotel = hotels.value.find(h => h.id === hotelId)
-  if (hotel && hotel.longitude && hotel.latitude) {
-    const lng = parseFloat(hotel.longitude)
-    const lat = parseFloat(hotel.latitude)
-
-    if (!isNaN(lng) && !isNaN(lat)) {
-      mapCenter.value = [lng, lat]
-      // 设置酒店选中标记（用于显示范围圈）
-      selectedHotelMarker.value = [lng, lat]
-
-      if (mapInstance.value) {
-        mapInstance.value.panTo(new window.T.LngLat(lng, lat))
-        mapInstance.value.setZoom(14)
-      }
-
-      ElMessage.success(`已定位到酒店：${hotel.hotel_name}`)
-    }
-  }
-}
-
-// 生成距离标注线的路径
-const getDistanceLinePath = (radius, markerCenter) => {
-  if (!markerCenter || !window.T) return []
-
-  const lng = markerCenter[0]
-  const lat = markerCenter[1]
-
-  // 使用天地图API进行精确的坐标转换
-  const center = new window.T.LngLat(lng, lat)
-
-  // 创建一个沿经度方向偏移的点，然后计算实际需要的偏移量
-  // 使用投影转换来精确计算
-  const projection = window.T.Projection && window.T.Projection.convertLngLatToPixel
-    ? window.T.Projection
-    : null
-
-  if (projection && projection.convertLngLatToPixel && projection.convertPixelToLngLat) {
-    // 使用投影计算精确的偏移
-    const centerPixel = projection.convertLngLatToPixel(center)
-    const endPixel = new window.T.Point(centerPixel.x + radius, centerPixel.y)
-    const endLngLat = projection.convertPixelToLngLat(endPixel)
-    return [
-      [lng, lat],
-      [endLngLat.lng, endLngLat.lat]
-    ]
-  } else {
-    // 备用方法：使用近似值，但更精确地考虑地球曲率
-    // 地球半径约为6371公里
-    const earthRadius = 6371000 // 米
-    // 将角度转换为弧度
-    const latRad = (lat * Math.PI) / 180
-    // 计算该纬度上1度经度对应的距离（米）
-    const meterPerDegreeLng = Math.cos(latRad) * 2 * Math.PI * earthRadius / 360
-    // 计算需要的经度偏移
-    const lngOffset = radius / meterPerDegreeLng
-    return [
-      [lng, lat],
-      [lng + lngOffset, lat]
-    ]
-  }
-}
-
-// 处理酒店点击
-const handleHotelClick = (hotel) => {
-  selectedHotelId.value = hotel.id
-  ElMessage.info(`点击了酒店：${hotel.hotel_name}`)
-}
-
-// 获取用户信息并自动选择默认酒店
-const loadUserInfo = async () => {
-  try {
-    const res = await getUserInfo()
-    if (res.data && res.data.default_hotel_id) {
-      // 如果有默认酒店，选择默认酒店
-      selectedHotelId.value = res.data.default_hotel_id
-      onHotelChange(res.data.default_hotel_id)
-    } else {
-      // 如果没有默认酒店，选择第一个有坐标的酒店
-      const firstHotelWithCoord = hotels.value.find(h => h.longitude && h.latitude)
-      if (firstHotelWithCoord) {
-        selectedHotelId.value = firstHotelWithCoord.id
-        onHotelChange(firstHotelWithCoord.id)
-      }
-    }
-  } catch (error) {
-    console.error('获取用户信息失败:', error)
-    // 如果获取用户信息失败，也尝试选择第一个有坐标的酒店
-    const firstHotelWithCoord = hotels.value.find(h => h.longitude && h.latitude)
-    if (firstHotelWithCoord) {
-      selectedHotelId.value = firstHotelWithCoord.id
-      onHotelChange(firstHotelWithCoord.id)
-    }
-  }
-}
-
-// 计算两点之间的直线距离（使用Haversine公式）
-const calculateDistance = (lng1, lat1, lng2, lat2) => {
-  const R = 6371; // 地球半径（公里）
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLng = (lng2 - lng1) * Math.PI / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLng / 2) * Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  const distance = R * c;
-  return distance.toFixed(1);
-}
-
-// 获取公司到当前选中酒店的直线距离
-const getCompanyDistance = (company) => {
-  if (!selectedHotelMarker.value) {
-    return '暂无';
-  }
-  const hotelLng = parseFloat(selectedHotelMarker.value[0]);
-  const hotelLat = parseFloat(selectedHotelMarker.value[1]);
-  const companyLng = parseFloat(company.lng);
-  const companyLat = parseFloat(company.lat);
-
-  if (isNaN(hotelLng) || isNaN(hotelLat) || isNaN(companyLng) || isNaN(companyLat)) {
-    return '暂无';
-  }
-
-  const distance = calculateDistance(hotelLng, hotelLat, companyLng, companyLat);
-  return `${distance}公里`;
-}
-
-// 页面挂载时加载数据
-onMounted(async () => {
-  loadTiandituToken()
-  checkMapLoaded()
+// 页面挂载时
+onMounted(() => {
   checkIsPc()
-  await loadHotels()
-  // 加载用户信息，自动选择默认酒店
-  loadUserInfo()
-  // 加载公司列表
-  loadCompanies()
+  window.addEventListener('resize', checkIsPc)
+  
+  getUserInfo()
+  getSettings()
+  getHotels()
 })
 </script>
 
@@ -1321,77 +1123,173 @@ onMounted(async () => {
 .sales-map-container {
   width: 100%;
   height: 100%;
-  display: flex;
-  padding: 10px;
-  box-sizing: border-box;
-  background: #f0f2f5;
+  position: relative;
+  z-index: 1;
+}
+
+.sales-map-container :deep(.tdt-pane) {
+  z-index: 1 !important;
+}
+
+.sales-map-container :deep(.tdt-control) {
+  z-index: 2 !important;
+}
+
+.sales-map-container :deep(.tdt-label-layer) {
+  z-index: 2 !important;
+}
+
+.sales-map-container :deep(.tdt-marker-layer) {
+  z-index: 2 !important;
 }
 
 .map-layout {
-  display: flex;
-  gap: 15px;
   width: 100%;
   height: 100%;
+  display: flex;
 }
 
 .map-left-panel {
   flex: 1;
-  min-width: 0;
   position: relative;
-  background: #fff;
-  border-radius: 4px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-}
-
-.map-left-panel> :deep(.tdt-map) {
-  width: 100%;
   height: 100%;
 }
 
-.map-left-panel> :deep(.tdt-map-container) {
-  width: 100%;
-  height: 100%;
-}
-
-.map-legend {
+.token-warning-overlay {
   position: absolute;
-  bottom: 0.5rem;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #f5f5f5;
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 1.25rem;
-  padding: 0.5rem 1rem;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: 0.25rem;
-  box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.15);
-  z-index: 9999;
-  pointer-events: none;
+  z-index: 10;
+}
+
+.token-warning-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.token-warning-icon {
+  width: 48px;
+  height: 48px;
+  color: #999;
+}
+
+.token-warning-text {
+  font-size: 14px;
+  color: #999;
+  margin: 0;
+}
+
+.hotel-selector-float {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 8px 12px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hotel-selector-label {
+  font-size: 12px;
+  color: #666;
+}
+
+.action-button-float {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 8px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+}
+
+.action-button-float .el-button {
+  margin: 0;
+}
+
+.btn-text {
+  display: inline;
+}
+
+.map-control-float {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 4px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.map-control-float .el-button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin: 0 !important;
+}
+
+.map-control-divider {
+  height: 1px;
+  background: #dcdfe6;
+  margin: 2px 4px;
+}
+
+  .map-legend {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 8px 12px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  display: flex;
+  gap: 16px;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 6px;
 }
 
 .legend-line {
-  width: 2.5rem;
+  width: 20px;
   height: 3px;
   border-radius: 2px;
 }
 
 .legend-line.green {
-  background: repeating-linear-gradient(to right, #10b981 0, #10b981 6px, transparent 6px, transparent 10px);
+  background-color: #10b981;
 }
 
 .legend-line.orange {
-  background: repeating-linear-gradient(to right, #f59e0b 0, #f59e0b 6px, transparent 6px, transparent 10px);
+  background-color: #f59e0b;
 }
 
 .legend-line.red {
-  background: repeating-linear-gradient(to right, #ef4444 0, #ef4444 6px, transparent 6px, transparent 10px);
+  background-color: #ef4444;
 }
 
 .legend-text {
@@ -1399,332 +1297,98 @@ onMounted(async () => {
   color: #666;
 }
 
-.action-button-float {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  z-index: 10001;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 0.25rem;
-  padding: 0.375rem 0.5rem;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
-  display: flex;
-  gap: 0.5rem;
-}
-
-@media (max-width: 768px) {
-  .action-button-float {
-    top: 4rem;
-    gap: 4px;
-  }
-}
-
-.hotel-selector-float {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
-  z-index: 10000;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 0.25rem;
-  padding: 0.375rem 0.5rem;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.hotel-selector-label {
-  font-size: 12px;
-  color: #666;
-  font-weight: 500;
+.search-dialog :deep(.el-dialog__body) {
+  padding: 0;
 }
 
 .search-modal-content {
-  height: 500px;
+  padding: 10px;
+}
+
+.company-modal-content {
   display: flex;
   flex-direction: column;
-}
-
-.search-modal-content :deep(.el-dialog) {
-  z-index: 100000 !important;
-}
-
-.search-modal-content :deep(.el-dialog__wrapper) {
-  z-index: 100000 !important;
-}
-
-:deep(.el-dialog.search-dialog) {
-  position: fixed !important;
-  right: 20px !important;
-  left: auto !important;
-  top: 10% !important;
-}
-
-@media screen and (max-width: 768px) {
-  :deep(.el-dialog.search-dialog) {
-    position: fixed !important;
-    right: 5% !important;
-    left: 5% !important;
-    top: 10% !important;
-  }
-}
-
-.search-modal-content :deep(.map-search) {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.search-modal-content :deep(.result-container) {
-  flex: 1;
-  overflow-y: auto;
-}
-
-.company-modal-content :deep(.searchable-text) {
-  color: #409eff;
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.company-modal-content :deep(.searchable-text:hover) {
-  color: #66b1ff;
+  height: calc(100% - 60px);
 }
 
 .company-search-bar {
   display: flex;
-  justify-content: center;
   align-items: center;
-  margin-bottom: 10px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #eee;
+  margin-bottom: 15px;
 }
 
-.company-modal-content :deep(.highlight-row) {
-  background-color: #fff3e0 !important;
-}
-
-.company-modal-content :deep(.highlight) {
-  color: #ff6600;
-  font-weight: bold;
-}
-
-.company-modal-content {
+.company-tabs {
+  flex: 1;
   overflow: hidden;
 }
 
-.company-modal-content :deep(.table-scroll-wrapper) {
-  width: 100%;
-  max-width: 100%;
-  overflow: hidden;
-  max-height: 400px;
+.table-scroll-wrapper {
+  height: calc(100% - 40px);
+  overflow: auto;
 }
 
-.company-modal-content :deep(.table-scroll-wrapper) .el-table {
-  width: 100%;
-  margin-bottom: 0;
+.highlight-row {
+  background-color: #f0f9ff !important;
 }
 
-.company-modal-content :deep(.el-table td),
-.company-modal-content :deep(.el-table th) {
-  white-space: nowrap;
-}
-
-.company-modal-content :deep(.el-table .name-column) {
-  width: auto !important;
-  min-width: 150px;
-}
-
-.company-modal-content :deep(.el-table .address-column) {
-  width: 200px !important;
-  max-width: 200px;
-}
-
-.company-modal-content :deep(.el-table .address-column > .cell) {
-  white-space: normal;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-height: 1.5;
-  max-height: 3em;
-}
-
-.company-modal-content :deep(.el-table .remark-column) {
-  min-width: 120px;
-}
-
-.company-modal-content :deep(.el-table .remark-column > .cell) {
-  white-space: normal;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-height: 1.5;
-  max-height: 3em;
-}
-
-.company-modal-content :deep(.address-text) {
-  color: #409eff;
+.searchable-text {
+  color: #1890ff;
   cursor: pointer;
+}
+
+.searchable-text:hover {
   text-decoration: underline;
 }
 
-.company-modal-content :deep(.address-text:hover) {
-  color: #66b1ff;
+.address-text {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 4px;
 }
 
 .add-company-form-scroll {
-  max-height: 50vh;
+  max-height: 500px;
   overflow-y: auto;
 }
 
 .coordinate-row {
   display: flex;
-  gap: 10px;
-  width: 100%;
+  gap: 8px;
 }
 
 .coordinate-input {
   flex: 1;
 }
 
-.add-company-form {
-  padding: 10px 0;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 4px;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-}
-
-.action-buttons :deep(.el-button) {
-  flex-shrink: 0;
-}
-
 @media (max-width: 768px) {
-  .add-company-form-scroll {
-    max-height: 50vh;
-    overflow-y: auto;
+  .hotel-selector-float {
+    flex-direction: column;
+    align-items: flex-start;
   }
-
-  .el-button+.el-button {
-    margin-left: 4px;
+  
+  .hotel-selector-label {
+    display: none;
   }
-}
-
-.hotel-info {
-  padding: 10px;
-  background: white;
-  border-radius: 4px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-  min-width: 200px;
-}
-
-.hotel-info h4 {
-  margin: 0 0 5px 0;
-  font-size: 14px;
-  font-weight: bold;
-}
-
-.hotel-info p {
-  margin: 0 0 5px 0;
-  font-size: 12px;
-  color: #666;
-}
-
-@media (max-width: 768px) {
-  .sales-map-container {
-    padding: 5px;
+  
+  .action-button-float {
+    flex-direction: column;
+    gap: 8px;
   }
-
-  .map-left-panel {
-    height: calc(100vh - 70px);
+  
+  .btn-text {
+    display: none;
   }
-
+  
   .map-legend {
-    gap: 0.75rem;
-    padding: 0.375rem 0.75rem;
-    min-width: 200px;
-    white-space: nowrap;
+    flex-direction: column;
+    gap: 8px;
   }
-
-  .legend-item {
-    white-space: nowrap;
-  }
-
-  .legend-line {
-    width: 1.75rem;
-    height: 2px;
-  }
-
-  .legend-text {
-    font-size: 11px;
-  }
-
-  .search-modal-content {
-    height: 400px;
-  }
-}
-
-@media (max-width: 480px) {
-  .map-legend {
-    gap: 0.5rem;
-    padding: 0.25rem 0.5rem;
-    min-width: 160px;
-    white-space: nowrap;
-  }
-
-  .legend-item {
-    white-space: nowrap;
-  }
-
-  .legend-line {
-    width: 1.5rem;
-    height: 2px;
-  }
-
-  .legend-text {
-    font-size: 10px;
-  }
-}
-
-/* 地图选择位置模态框样式 */
-.map-select-container {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.map-select-tip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: #f5f7fa;
-  border-radius: 4px;
-  font-size: 14px;
-  color: #606266;
-}
-
-.map-select-map {
-  width: 100% !important;
-  height: 400px !important;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.map-select-coords {
-  display: flex;
-  gap: 12px;
-  padding: 10px;
-  background: #e8f5e9;
-  border-radius: 4px;
-  font-size: 13px;
-  color: #276678;
 }
 </style>
