@@ -1,4 +1,4 @@
-import request from '@/utils/request'
+import request from './request'
 
 export function getSmtpConfig() {
   return request.get('/email/smtp')
