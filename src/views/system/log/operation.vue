@@ -16,6 +16,7 @@
             <el-option label="留言管理" value="message" />
             <el-option label="公告管理" value="announcement" />
             <el-option label="系统设置" value="setting" />
+            <el-option label="企业管理" value="company" />
             <el-option label="认证模块" value="auth" />
             <el-option label="日志查看" value="log" />
           </el-select>
@@ -32,6 +33,7 @@
             <el-option label="设置" value="set" />
             <el-option label="绑定" value="bind" />
             <el-option label="解绑" value="unbind" />
+            <el-option label="导出" value="export" />
           </el-select>
         </el-form-item>
         <el-form-item label="状态">
@@ -150,6 +152,11 @@
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="操作时间" :span="2">{{ formatTime(detail.create_time) }}</el-descriptions-item>
+        <el-descriptions-item label="请求耗时" v-if="detail.duration">
+          <el-tag :type="detail.duration > 1000 ? 'danger' : detail.duration > 300 ? 'warning' : 'success'" size="small">
+            {{ detail.duration }} ms
+          </el-tag>
+        </el-descriptions-item>
         <el-descriptions-item label="请求参数" :span="2">
           <div style="max-height: 300px; overflow-y: auto; background: #f8f9fa; padding: 12px; border-radius: 4px;">
             <pre style="white-space: pre-wrap; margin: 0; font-size: 12px; line-height: 1.4;">{{ formatParams(detail.params) }}</pre>
@@ -198,6 +205,7 @@ const moduleNames = {
   message: '留言管理',
   announcement: '公告管理',
   setting: '系统设置',
+  company: '企业管理',
   auth: '认证模块',
   log: '日志查看'
 }
@@ -230,6 +238,7 @@ const actionNames = {
   bindUsers: '绑定用户',
   unbindUser: '解绑用户',
   upsert: '更新数据',
+  export: '导出数据',
   viewLeaderboard: '查看排行榜',
   reply: '回复留言',
   batchUpdate: '批量更新',
@@ -263,6 +272,7 @@ const getModuleTagType = (module) => {
     message: 'info',
     announcement: 'warning',
     setting: 'danger',
+    company: '',
     auth: 'primary',
     log: 'info'
   }
