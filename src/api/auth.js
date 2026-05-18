@@ -15,3 +15,11 @@ export function logout() {
 export function getUserInfo() {
   return request.get('/auth/userinfo')
 }
+
+export function forgotPassword(data) {
+  return request.post('/auth/forgot-password', data)
+}
+
+export function resetPassword(data) {
+  return request.post('/auth/reset-password', data)
+}

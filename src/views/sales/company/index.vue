@@ -255,7 +255,7 @@ import {
   getCompanyById,
   exportCompanyCsv
 } from '@/api/company'
-import { getHotelList } from '@/api/hotel'
+import { getAllHotels } from '@/api/hotel'
 import { getSetting } from '@/api/setting'
 import MapSelect from '@/components/MapSelect.vue'
 
@@ -353,8 +353,8 @@ const loadTiandituToken = async () => {
 
 const loadHotels = async () => {
   try {
-    const res = await getHotelList({ page: 1, pageSize: 999 })
-    hotels.value = res.data?.list || []
+    const res = await getAllHotels()
+    hotels.value = res.data || []
   } catch (e) {
     hotels.value = []
   }

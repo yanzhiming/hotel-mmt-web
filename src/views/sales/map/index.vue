@@ -44,11 +44,12 @@
           <tdt-map :center="mapCenter" :zoom="mapZoom"
             @click="handleMapClick" @contextmenu="handleMapRightClick" @init="handleMapInit">
             <!-- 临时标记点 - 用于添加公司时显示 -->
-            <tdt-marker v-if="tempMarkerPosition" :position="tempMarkerPosition" :options="tempMarkerOptions" />
+            <tdt-marker v-if="tempMarkerPosition" :position="tempMarkerPosition" :icon="tempMarkerIconConfig" />
             <!-- 酒店标记 -->
             <template v-if="mapLoaded">
               <tdt-marker v-for="hotel in hotels" :key="hotel.id"
-                :position="[parseFloat(hotel.longitude), parseFloat(hotel.latitude)]" :options="getMarkerOptions()"
+                :position="[parseFloat(hotel.longitude), parseFloat(hotel.latitude)]"
+                :icon="getHotelIconForHotel(hotel)"
                 @click="handleHotelClick(hotel)" />
               <!-- 酒店名称标签 -->
               <tdt-label v-for="hotel in hotels" :key="'label-' + hotel.id"
@@ -56,39 +57,48 @@
                 :offset="[0, -30]" />
             </template>
             <!-- 搜索选中的标记点 -->
-            <tdt-marker v-if="searchMarker" :position="searchMarker" :options="searchMarkerOptions" />
-
-            <!-- 酒店选中的标记点 -->
-            <tdt-marker v-if="selectedHotelMarker" :position="selectedHotelMarker"
-              :options="selectedHotelMarkerOptions" />
+            <tdt-marker v-if="searchMarker" :position="searchMarker" :icon="searchMarkerIconConfig" />
 
             <!-- 用户定位标记点 -->
             <tdt-marker v-if="userLocationMarker" :position="userLocationMarker"
-              :options="userLocationMarkerOptions" />
+              :icon="userLocationIconConfig" />
+
+            <!-- 公司标记点 - 待签约和已签约 -->
+            <template v-if="mapLoaded">
+              <tdt-marker v-for="company in allCompaniesWithCoords" :key="'company-' + company.id"
+                :position="[parseFloat(company.lng), parseFloat(company.lat)]"
+                :icon="getCompanyIconConfig(company)"
+                @click="handleCompanyMarkerClick(company)" />
+              <!-- 公司名称标签 -->
+              <tdt-label v-for="company in allCompaniesWithCoords" :key="'company-label-' + company.id"
+                :position="[parseFloat(company.lng), parseFloat(company.lat)]"
+                :text="company.name"
+                :offset="[0, -30]" />
+            </template>
 
             <!-- 3公里直径范围圈（半径1.5公里）- 只在选中酒店时显示 -->
             <tdt-circle v-if="selectedHotelMarker" :center="selectedHotelMarker" :radius="1500" color="#10b981"
-              fillColor="#10b981" :opacity="0.8" :fillOpacity="0.1" :weight="2" />
+              fillColor="#10b981" :opacity="0.6" :fillOpacity="0.02" :weight="2" />
 
             <!-- 5公里直径范围圈（半径2.5公里）- 只在选中酒店时显示 -->
             <tdt-circle v-if="selectedHotelMarker" :center="selectedHotelMarker" :radius="2500" color="#f59e0b"
-              fillColor="#f59e0b" :opacity="0.8" :fillOpacity="0.08" :weight="2" />
+              fillColor="#f59e0b" :opacity="0.6" :fillOpacity="0.02" :weight="2" />
 
             <!-- 3公里距离标注虚线 - 只在选中酒店时显示 -->
             <tdt-polyline v-if="selectedHotelMarker" :path="getDistanceLinePath(1500, selectedHotelMarker)"
-              color="#10b981" :opacity="0.8" :weight="2" lineStyle="dashed" />
+              color="#10b981" :opacity="0.6" :weight="2" lineStyle="dashed" />
 
             <!-- 5公里距离标注虚线 - 只在选中酒店时显示 -->
             <tdt-polyline v-if="selectedHotelMarker" :path="getDistanceLinePath(2500, selectedHotelMarker)"
-              color="#f59e0b" :opacity="0.8" :weight="2" lineStyle="dashed" />
+              color="#f59e0b" :opacity="0.6" :weight="2" lineStyle="dashed" />
 
             <!-- 10公里直径范围圈（半径5公里）- 只在选中酒店时显示 -->
             <tdt-circle v-if="selectedHotelMarker" :center="selectedHotelMarker" :radius="5000" color="#ef4444"
-              fillColor="#ef4444" :opacity="0.8" :fillOpacity="0.06" :weight="2" />
+              fillColor="#ef4444" :opacity="0.6" :fillOpacity="0.02" :weight="2" />
 
             <!-- 10公里距离标注虚线 - 只在选中酒店时显示 -->
             <tdt-polyline v-if="selectedHotelMarker" :path="getDistanceLinePath(5000, selectedHotelMarker)"
-              color="#ef4444" :opacity="0.8" :weight="2" lineStyle="dashed" />
+              color="#ef4444" :opacity="0.6" :weight="2" lineStyle="dashed" />
 
             <!-- 地图控制按钮 - 右下角（缩放 + 定位） -->
             <div class="map-control-float">
@@ -101,7 +111,7 @@
               <div class="map-control-divider" />
               <el-button type="warning" size="small" circle @click="handleGeolocate" :loading="geolocating"
                 title="定位到我的位置">
-                <el-icon><Aim /></el-icon>
+                <el-icon v-if="!geolocating"><Aim /></el-icon>
               </el-button>
             </div>
           </tdt-map>
@@ -118,6 +128,25 @@
             <div class="legend-item">
               <span class="legend-line red"></span>
               <span class="legend-text">10公里</span>
+            </div>
+          </div>
+
+          <!-- 公司标记图例 -->
+          <div v-if="allCompaniesWithCoords.length > 0" class="company-legend">
+            <div class="legend-item">
+              <span class="legend-icon hotel-icon"></span>
+              <span class="legend-text">酒店</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-icon signed-icon"></span>
+              <span class="legend-text">已签约</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-icon pending-icon"></span>
+              <span class="legend-text">待签约</span>
+            </div>
+            <div class="legend-count">
+              共 {{ allCompaniesWithCoords.length }} 家公司
             </div>
           </div>
         </template>
@@ -148,10 +177,34 @@
               </el-icon>
             </template>
           </el-input>
-          <el-button type="primary" size="small" @click="openAddCompanyModal('pending')"
-            style="margin-left: 10px;">新增待签约</el-button>
-          <el-button type="success" size="small" @click="openAddCompanyModal('signed')"
-            style="margin-left: 10px;">新增已签约</el-button>
+
+          <!-- PC端：直接显示按钮 -->
+          <template v-if="isPc">
+            <el-button type="primary" size="small" @click="openAddCompanyModal('pending')"
+              style="margin-left: 10px;">新增待签约</el-button>
+            <el-button type="success" size="small" @click="openAddCompanyModal('signed')"
+              style="margin-left: 10px;">新增已签约</el-button>
+          </template>
+
+          <!-- 移动端：使用下拉菜单 -->
+          <el-dropdown v-else trigger="click" @command="handleAddCompanyCommand" style="margin-left: 10px;">
+            <el-button type="primary" size="small">
+              新增公司
+              <el-icon class="el-icon--right">
+                <Aim />
+              </el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="pending">
+                  <el-icon><Plus /></el-icon> 新增待签约
+                </el-dropdown-item>
+                <el-dropdown-item command="signed">
+                  <el-icon><CircleCheck /></el-icon> 新增已签约
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
         <el-tabs v-model="companyTabActive" class="company-tabs">
           <el-tab-pane label="待签约" name="pending">
@@ -176,9 +229,10 @@
                     {{ getCompanyDistance(scope.row) }}
                   </template>
                 </el-table-column>
-                <el-table-column fixed="right" label="操作" width="200">
+                <el-table-column fixed="right" label="操作" :width="isPc ? 200 : 80">
                   <template #default="scope">
-                    <div class="action-buttons">
+                    <!-- PC端：显示所有操作按钮 -->
+                    <div v-if="isPc" class="action-buttons">
                       <el-button size="small" :icon="MapLocation" @click="selectCompany(scope.row)" title="定位" />
                       <el-button size="small" type="primary" :icon="Edit" @click="editCompany(scope.row, 'pending')"
                         title="编辑" />
@@ -187,6 +241,30 @@
                       <el-button size="small" type="danger" :icon="Delete" @click="deleteCompany(scope.row, 'pending')"
                         title="解绑" />
                     </div>
+
+                    <!-- 移动端：使用下拉菜单 -->
+                    <el-dropdown v-else trigger="click" @command="(cmd) => handlePendingAction(cmd, scope.row)">
+                      <el-button size="small" type="primary">
+                        操作
+                        <el-icon class="el-icon--right"><Aim /></el-icon>
+                      </el-button>
+                      <template #dropdown>
+                        <el-dropdown-menu>
+                          <el-dropdown-item command="locate">
+                            <el-icon><MapLocation /></el-icon> 定位
+                          </el-dropdown-item>
+                          <el-dropdown-item command="edit">
+                            <el-icon><Edit /></el-icon> 编辑
+                          </el-dropdown-item>
+                          <el-dropdown-item command="sign">
+                            <el-icon><CircleCheck /></el-icon> 转为已签约
+                          </el-dropdown-item>
+                          <el-dropdown-item command="delete" divided>
+                            <el-icon><Delete /></el-icon> 解绑
+                          </el-dropdown-item>
+                        </el-dropdown-menu>
+                      </template>
+                    </el-dropdown>
                   </template>
                 </el-table-column>
               </el-table>
@@ -214,9 +292,10 @@
                     {{ getCompanyDistance(scope.row) }}
                   </template>
                 </el-table-column>
-                <el-table-column fixed="right" label="操作" width="200">
+                <el-table-column fixed="right" label="操作" :width="isPc ? 200 : 80">
                   <template #default="scope">
-                    <div class="action-buttons">
+                    <!-- PC端：显示所有操作按钮 -->
+                    <div v-if="isPc" class="action-buttons">
                       <el-button size="small" :icon="MapLocation" @click="selectCompany(scope.row)" title="定位" />
                       <el-button size="small" type="primary" :icon="Edit" @click="editCompany(scope.row, 'signed')"
                         title="编辑" />
@@ -225,6 +304,30 @@
                       <el-button size="small" type="danger" :icon="Delete" @click="deleteCompany(scope.row, 'signed')"
                         title="解绑" />
                     </div>
+
+                    <!-- 移动端：使用下拉菜单 -->
+                    <el-dropdown v-else trigger="click" @command="(cmd) => handleSignedAction(cmd, scope.row)">
+                      <el-button size="small" type="primary">
+                        操作
+                        <el-icon class="el-icon--right"><Aim /></el-icon>
+                      </el-button>
+                      <template #dropdown>
+                        <el-dropdown-menu>
+                          <el-dropdown-item command="locate">
+                            <el-icon><MapLocation /></el-icon> 定位
+                          </el-dropdown-item>
+                          <el-dropdown-item command="edit">
+                            <el-icon><Edit /></el-icon> 编辑
+                          </el-dropdown-item>
+                          <el-dropdown-item command="revert">
+                            <el-icon><RefreshLeft /></el-icon> 转为待签约
+                          </el-dropdown-item>
+                          <el-dropdown-item command="delete" divided>
+                            <el-icon><Delete /></el-icon> 解绑
+                          </el-dropdown-item>
+                        </el-dropdown-menu>
+                      </template>
+                    </el-dropdown>
                   </template>
                 </el-table-column>
               </el-table>
@@ -299,6 +402,100 @@
         <el-button type="primary" @click="confirmMapSelect" :disabled="!tempMarkerPosition">确认选择</el-button>
       </template>
     </el-dialog>
+
+    <!-- 公司信息弹出对话框 -->
+    <el-dialog
+      v-model="companyInfoDialogVisible"
+      :title="selectedCompanyInfo?.name || '公司信息'"
+      :width="isPc ? '480px' : '90%'"
+      :z-index="100002"
+      :draggable="isPc"
+      :close-on-click-modal="true"
+      @close="closeCompanyInfoDialog"
+      class="company-info-dialog">
+      <div class="company-info-content" v-if="selectedCompanyInfo">
+        <!-- 状态标签 -->
+        <div class="info-status-bar">
+          <el-tag :type="selectedCompanyInfo.status === 'signed' ? 'success' : 'warning'" size="large" effect="dark">
+            {{ selectedCompanyInfo.status === 'signed' ? '已签约' : '待签约' }}
+          </el-tag>
+          <span v-if="getCompanyDistance(selectedCompanyInfo) !== '未知'" class="info-distance">
+            距离酒店：{{ getCompanyDistance(selectedCompanyInfo) }}
+          </span>
+        </div>
+
+        <!-- 基本信息 -->
+        <div class="info-section">
+          <h4 class="section-title">📋 基本信息</h4>
+          <div class="info-item">
+            <span class="info-label">公司名称：</span>
+            <span class="info-value name-value">{{ selectedCompanyInfo.name }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">联系人：</span>
+            <span class="info-value">{{ selectedCompanyInfo.contact_name || '暂无' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">联系方式：</span>
+            <span class="info-value phone-value">
+              {{ selectedCompanyInfo.contact_phone || '暂无' }}
+              <el-button
+                v-if="selectedCompanyInfo.contact_phone"
+                type="primary"
+                link
+                size="small"
+                @click="copyToClipboard(selectedCompanyInfo.contact_phone, '电话号码')">
+                复制
+              </el-button>
+            </span>
+          </div>
+        </div>
+
+        <!-- 地址信息 -->
+        <div class="info-section">
+          <h4 class="section-title">📍 地址信息</h4>
+          <div class="info-item">
+            <span class="info-label">注册地址：</span>
+            <span class="info-value address-value">{{ selectedCompanyInfo.register_address || '暂无' }}</span>
+          </div>
+          <div class="info-item" v-if="selectedCompanyInfo.lng && selectedCompanyInfo.lat">
+            <span class="info-label">坐标位置：</span>
+            <span class="info-value coord-value">
+              {{ parseFloat(selectedCompanyInfo.lng).toFixed(6) }}, {{ parseFloat(selectedCompanyInfo.lat).toFixed(6) }}
+              <el-button
+                type="primary"
+                link
+                size="small"
+                @click="copyToClipboard(`${selectedCompanyInfo.lng}, ${selectedCompanyInfo.lat}`, '坐标')">
+                复制
+              </el-button>
+            </span>
+          </div>
+        </div>
+
+        <!-- 其他信息 -->
+        <div class="info-section" v-if="selectedCompanyInfo.remark">
+          <h4 class="section-title">📝 备注信息</h4>
+          <div class="info-item">
+            <span class="info-value remark-value">{{ selectedCompanyInfo.remark }}</span>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="dialog-footer-actions">
+          <el-button @click="locateCompanyOnMap(selectedCompanyInfo)" :icon="MapLocation">
+            地图定位
+          </el-button>
+          <el-button @click="editCompanyFromDialog(selectedCompanyInfo)" type="primary" :icon="Edit">
+            编辑公司
+          </el-button>
+          <el-button type="success" @click="openCompanyModal(); closeCompanyInfoDialog();" :icon="List">
+            查看完整列表
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -307,7 +504,7 @@ import { ref, computed, onMounted, inject, nextTick } from 'vue'
 import { ElMessage, ElMessageBox, ElIcon } from 'element-plus'
 import { MapLocation, Edit, Delete, Search, List, Plus, CircleCheck, RefreshLeft, Aim, Minus } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
-import { getHotelList } from '@/api/hotel'
+import { getAllHotels } from '@/api/hotel'
 import { getSetting } from '@/api/setting'
 import { getAllCompanies, createCompany, updateCompany, unbindCompanyHotel } from '@/api/company'
 import MapSearch from '@/components/MapSearch.vue'
@@ -324,31 +521,13 @@ const mapInstance = ref(null)
 const selectedLng = ref('')
 const selectedLat = ref('')
 const searchMarker = ref(null)
-const searchMarkerOptions = ref({})
 
 // 酒店选中标记
 const selectedHotelMarker = ref(null)
-const selectedHotelMarkerOptions = ref({})
 
 // 用户定位
 const geolocating = ref(false)
 const userLocationMarker = ref(null)
-const userLocationMarkerOptions = computed(() => {
-  if (window.T && window.T.Map && window.T.Size && window.T.Point) {
-    try {
-      return {
-        icon: new window.T.Map.Icon(
-          'https://api.tianditu.gov.cn/img/markers/marker_red.png',
-          new window.T.Size(25, 34),
-          { anchor: new window.T.Point(12, 34) }
-        )
-      }
-    } catch (error) {
-      return {}
-    }
-  }
-  return {}
-})
 
 // 酒店选择
 const selectedHotelId = ref(null)
@@ -470,7 +649,6 @@ const companyForm = ref({
 const tPosition = ref(null)
 const editingCompany = ref(null)
 const editingCompanyType = ref('')
-const tempMarkerOptions = ref({})
 
 // 地图选择位置模态框
 const mapSelectModalVisible = ref(false)
@@ -536,6 +714,7 @@ const handleMapClick = (e) => {
   companyForm.value.lat = lat.toFixed(6)
 
   tempMarkerPosition.value = [lng, lat]
+  userLocationMarker.value = null
 
   if (window.T && window.T.Geocoder) {
     try {
@@ -817,6 +996,7 @@ const confirmMapSelect = () => {
     companyForm.value.lat = tempMarkerPosition.value[1].toFixed(6)
     ElMessage.success('位置选择成功')
   }
+  userLocationMarker.value = null
   closeMapSelectModal()
 }
 
@@ -869,6 +1049,47 @@ const deleteCompany = (company, type) => {
   }).catch(() => {
     ElMessage.info('已取消解绑')
   })
+}
+
+// 移动端：处理新增公司命令（下拉菜单）
+const handleAddCompanyCommand = (command) => {
+  openAddCompanyModal(command)
+}
+
+// 移动端：处理待签约公司操作（下拉菜单）
+const handlePendingAction = (command, company) => {
+  switch (command) {
+    case 'locate':
+      selectCompany(company)
+      break
+    case 'edit':
+      editCompany(company, 'pending')
+      break
+    case 'sign':
+      changeStatus(company, 'pending', 'signed')
+      break
+    case 'delete':
+      deleteCompany(company, 'pending')
+      break
+  }
+}
+
+// 移动端：处理已签约公司操作（下拉菜单）
+const handleSignedAction = (command, company) => {
+  switch (command) {
+    case 'locate':
+      selectCompany(company)
+      break
+    case 'edit':
+      editCompany(company, 'signed')
+      break
+    case 'revert':
+      changeStatus(company, 'signed', 'pending')
+      break
+    case 'delete':
+      deleteCompany(company, 'signed')
+      break
+  }
 }
 
 // 选择公司进行定位
@@ -936,13 +1157,22 @@ const getCompanyDistance = (company) => {
 
 // 处理酒店选择变化
 const onHotelChange = () => {
+  console.log('onHotelChange 被调用，selectedHotelId:', selectedHotelId.value)
+  console.log('当前酒店列表:', hotels.value)
   selectedHotelMarker.value = null
   
   if (selectedHotelId.value) {
-    const hotel = hotels.value.find(h => h.id === parseInt(selectedHotelId.value))
+    const hotel = hotels.value.find(h => {
+      console.log('比较酒店ID:', h.id, '与', selectedHotelId.value, '类型:', typeof h.id, typeof selectedHotelId.value)
+      return h.id == selectedHotelId.value // 使用 == 而不是 === 来处理类型不匹配问题
+    })
+    console.log('找到的酒店:', hotel)
     if (hotel && hotel.longitude && hotel.latitude) {
       selectedHotelMarker.value = [parseFloat(hotel.longitude), parseFloat(hotel.latitude)]
       mapCenter.value = selectedHotelMarker.value
+      console.log('设置地图中心:', mapCenter.value)
+    } else {
+      console.warn('酒店信息不完整，缺少经纬度', hotel)
     }
   }
   
@@ -986,6 +1216,7 @@ const handleGeolocate = () => {
       mapZoom.value = 16
 
       userLocationMarker.value = [lng, lat]
+      tempMarkerPosition.value = null
 
       ElMessage.success(`定位成功 (误差约 ${Math.round(accuracy)}米)`)
       geolocating.value = false
@@ -1036,22 +1267,145 @@ const handleSearchSelect = (data) => {
   closeSearchModal()
 }
 
-// 获取标记选项
-const getMarkerOptions = () => {
-  if (window.T && window.T.Map && window.T.Size && window.T.Point) {
-    try {
-      return {
-        icon: new window.T.Map.Icon(
-          'https://api.tianditu.gov.cn/img/markers/marker_blue.png',
-          new window.T.Size(25, 34),
-          { anchor: new window.T.Point(12, 34) }
-        )
-      }
-    } catch (error) {
-      return {}
-    }
+// 功能性标记的图标配置
+const tempMarkerIconConfig = {
+  iconUrl: '/sale/local.svg',  // 用户点击地图选点时的位置图标
+  iconSize: [24, 24],
+  iconAnchor: [12, 24]
+}
+
+const searchMarkerIconConfig = {
+  iconUrl: '/sale/local-hotel.svg',
+  iconSize: [24, 24],
+  iconAnchor: [12, 24]
+}
+
+const userLocationIconConfig = {
+  iconUrl: '/sale/local.svg',
+  iconSize: [24, 24],
+  iconAnchor: [12, 24]
+}
+
+// 获取单个酒店的图标配置（选中的酒店显示大图标）
+const getHotelIconForHotel = (hotel) => {
+  // 判断当前酒店是否为选中酒店
+  const isSelected = selectedHotelMarker.value &&
+    hotel.id === selectedHotelId.value
+
+  // 选中的酒店使用大图标，未选中的使用小图标
+  const baseSize = isSelected ? 32 : 24
+  const scaleFactor = Math.max(0.8, Math.min(1.5, mapZoom.value / 14))
+  const size = Math.round(baseSize * scaleFactor)
+
+  return {
+    iconUrl: '/sale/local-hotel.svg',
+    iconSize: [size, size],
+    iconAnchor: [Math.round(size / 2), size]
   }
-  return {}
+}
+
+// 获取所有有坐标的公司
+const allCompaniesWithCoords = computed(() => {
+  const allCompanies = [...pendingCompanyList.value, ...signedCompanyList.value]
+  return allCompanies.filter(company =>
+    company.lng && company.lat &&
+    !isNaN(parseFloat(company.lng)) &&
+    !isNaN(parseFloat(company.lat))
+  )
+})
+
+// 获取公司标记图标配置（自定义 SVG 图标，支持动态缩放）
+const getCompanyIconConfig = (company) => {
+  const iconUrl = company.status === 'signed'
+    ? '/sale/pennant-red.svg'     // 已签约：红色旗帜
+    : '/sale/pennant-yellow.svg' // 待签约：黄色旗帜
+
+  const baseSize = 24
+  // 根据地图缩放级别动态调整图标大小（zoom 10-18 对应 0.8x-1.5x）
+  const scaleFactor = Math.max(0.8, Math.min(1.5, mapZoom.value / 14))
+  const size = Math.round(baseSize * scaleFactor)
+
+  return {
+    iconUrl: iconUrl,
+    iconSize: [size, size],
+    iconAnchor: [Math.round(size / 2), size]
+  }
+}
+
+// 公司信息对话框相关
+const companyInfoDialogVisible = ref(false)
+const selectedCompanyInfo = ref(null)
+
+// 处理公司标记点击事件 - 显示公司信息对话框
+const handleCompanyMarkerClick = (company) => {
+  if (!company) {
+    ElMessage.warning('公司信息不存在')
+    return
+  }
+
+  selectedCompanyInfo.value = company
+
+  nextTick(() => {
+    companyInfoDialogVisible.value = true
+
+    if (company.lng && company.lat) {
+      const lng = parseFloat(company.lng)
+      const lat = parseFloat(company.lat)
+
+      // 只平移地图中心到该公司位置，不改变缩放级别
+      mapCenter.value = [lng, lat]
+    }
+  })
+}
+
+// 关闭公司信息对话框
+const closeCompanyInfoDialog = () => {
+  companyInfoDialogVisible.value = false
+  selectedCompanyInfo.value = null
+  // 清理可能残留的搜索标记（确保不干扰公司标记显示）
+  searchMarker.value = null
+}
+
+// 复制到剪贴板
+const copyToClipboard = async (text, type) => {
+  try {
+    await navigator.clipboard.writeText(text)
+    ElMessage.success(`${type}已复制到剪贴板`)
+  } catch (error) {
+    // 兼容处理：使用传统方法
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    document.body.appendChild(textarea)
+    textarea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textarea)
+    ElMessage.success(`${type}已复制到剪贴板`)
+  }
+}
+
+// 从信息对话框定位公司到地图
+const locateCompanyOnMap = (company) => {
+  if (company && company.lng && company.lat) {
+    const lng = parseFloat(company.lng)
+    const lat = parseFloat(company.lat)
+
+    // 只平移地图，不设置额外的标记点
+    mapCenter.value = [lng, lat]
+    mapZoom.value = 17
+
+    closeCompanyInfoDialog()
+    ElMessage.success(`已定位到 ${company.name}`)
+  }
+}
+
+// 从信息对话框编辑公司
+const editCompanyFromDialog = (company) => {
+  if (!company) return
+
+  closeCompanyInfoDialog()
+
+  const companyType = company.status === 'signed' ? 'signed' : 'pending'
+  editCompany(company, companyType)
 }
 
 // 获取距离线路径
@@ -1086,24 +1440,31 @@ const getSettings = async () => {
 // 获取酒店列表
 const getHotels = async () => {
   try {
-    const response = await getHotelList()
-    // getHotelList 返回的是分页数据 { list: [...], total: N }
-    const hotelList = response.data?.list || response.data || []
+    console.log('开始获取酒店列表')
+    const response = await getAllHotels()
+    console.log('getAllHotels 响应:', response)
+    // getAllHotels 返回所有酒店列表
+    const hotelList = response.data || []
+    console.log('酒店列表数据:', hotelList)
     // 过滤掉 id 为空的酒店数据
     hotels.value = hotelList.filter(h => h && h.id !== undefined && h.id !== null)
+    console.log('过滤后的酒店列表:', hotels.value)
     
     if (hotels.value.length > 0) {
       // 优先选择用户绑定的酒店（通过 default_hotel_id），如果没有则选择第一个
       const userDefaultHotelId = userStore.userInfo?.default_hotel_id
-      const boundHotel = hotels.value.find(h => h.id === userDefaultHotelId)
+      console.log('用户默认酒店ID:', userDefaultHotelId)
+      const boundHotel = hotels.value.find(h => h.id == userDefaultHotelId)
       if (boundHotel) {
         selectedHotelId.value = boundHotel.id
       } else {
         selectedHotelId.value = hotels.value[0].id
       }
+      console.log('选中的酒店ID:', selectedHotelId.value)
       onHotelChange()
     }
   } catch (error) {
+    console.error('获取酒店列表失败:', error)
     ElMessage.error('获取酒店列表失败')
   }
 }
@@ -1297,6 +1658,50 @@ onMounted(() => {
   color: #666;
 }
 
+.company-legend {
+  position: absolute;
+  bottom: 60px;
+  left: 10px;
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 10px 12px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 120px;
+}
+
+.company-legend .legend-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-block;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.company-legend .hotel-icon {
+  background-image: url('/sale/local-hotel.svg');
+}
+
+.company-legend .signed-icon {
+  background-image: url('/sale/pennant-red.svg');
+}
+
+.company-legend .pending-icon {
+  background-image: url('/sale/pennant-yellow.svg');
+}
+
+.company-legend .legend-count {
+  font-size: 11px;
+  color: #909399;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid #ebeef5;
+}
+
 .search-dialog :deep(.el-dialog__body) {
   padding: 0;
 }
@@ -1348,9 +1753,32 @@ onMounted(() => {
   white-space: nowrap;
 }
 
-.action-buttons {
+.action-buttons{
   display: flex;
-  gap: 4px;
+
+}
+
+.action-buttons .el-button+.el-button{
+  margin-left: 6px;
+  
+}
+
+/* 移动端公司列表操作优化 */
+@media (max-width: 768px) {
+  .company-search-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .company-search-bar .el-input {
+    width: 100% !important;
+    flex: 1 1 100%;
+  }
+
+  .company-search-bar .el-dropdown,
+  .company-search-bar .el-button {
+    flex-shrink: 0;
+  }
 }
 
 .add-company-form-scroll {
@@ -1377,18 +1805,170 @@ onMounted(() => {
     display: none;
   }
   
-  .action-button-float {
-    flex-direction: column;
-    gap: 8px;
-  }
-  
   .btn-text {
     display: none;
   }
-  
-  .map-legend {
+
+  .company-legend .legend-item {
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .company-legend .legend-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .company-legend .legend-count {
+    font-size: 9px;
+    margin-top: 2px;
+    padding-top: 2px;
+    border-top: 1px solid #ebeef5;
+    width: 100%;
+    text-align: left;
+  }
+}
+
+/* 公司信息对话框样式 */
+.company-info-dialog :deep(.el-dialog__body) {
+  padding: 20px;
+}
+
+.company-info-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.info-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+  border-radius: 8px;
+  border-left: 4px solid #409eff;
+}
+
+.info-distance {
+  font-size: 13px;
+  color: #666;
+  font-weight: 500;
+}
+
+.info-section {
+  background: #fafbfc;
+  border-radius: 8px;
+  padding: 16px;
+  border: 1px solid #ebeef5;
+}
+
+.section-title {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+  border-bottom: 2px solid #e4e7ed;
+  padding-bottom: 8px;
+}
+
+.info-item {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  line-height: 1.6;
+}
+
+.info-item:last-child {
+  margin-bottom: 0;
+}
+
+.info-label {
+  flex-shrink: 0;
+  width: 80px;
+  color: #606266;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.info-value {
+  flex: 1;
+  color: #303133;
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.name-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1890ff;
+}
+
+.phone-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.address-value {
+  color: #5a5a5a;
+  line-height: 1.8;
+}
+
+.coord-value {
+  font-family: 'Courier New', monospace;
+  color: #67c23a;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.remark-value {
+  color: #909399;
+  font-style: italic;
+  line-height: 1.8;
+  background: #fff;
+  padding: 10px;
+  border-radius: 4px;
+  border: 1px dashed #dcdfe6;
+}
+
+.dialog-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .company-info-dialog :deep(.el-dialog) {
+    margin-top: 5vh !important;
+  }
+
+  .info-status-bar {
     flex-direction: column;
     gap: 8px;
+    align-items: flex-start;
+  }
+
+  .info-item {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .info-label {
+    width: auto;
+  }
+
+  .dialog-footer-actions {
+    flex-direction: column;
+  }
+
+  .dialog-footer-actions .el-button {
+    width: 100%;
   }
 }
 </style>

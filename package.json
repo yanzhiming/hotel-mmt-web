@@ -13,6 +13,7 @@
     "axios": "^1.7.9",
     "dompurify": "^3.4.0",
     "element-plus": "^2.9.5",
+    "html2canvas": "^1.4.1",
     "marked": "^18.0.2",
     "nprogress": "^0.2.0",
     "openai": "^6.34.0",

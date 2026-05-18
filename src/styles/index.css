@@ -2,12 +2,6 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  user-select: none;
-}
-
-/* 允许选择文本的元素 */
-input, textarea, [contenteditable], code, pre, .el-input__inner, .el-textarea__inner {
-  user-select: auto;
 }
 
 html, body, #app {

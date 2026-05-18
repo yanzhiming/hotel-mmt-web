@@ -104,7 +104,7 @@
                     </el-form-item>
                     <el-form-item label="邮件内容">
                       <div class="editor-toolbar">
-                        <span class="tip-text">可用变量：${username}, ${loginTime}</span>
+                        <span class="tip-text">可用变量：${username}, ${nickname}, ${loginTime}, ${siteUrl}</span>
                         <el-button size="small" text type="primary" @click="previewTemplate('register')">预览效果</el-button>
                       </div>
                       <el-input
@@ -133,7 +133,7 @@
                     </el-form-item>
                     <el-form-item label="邮件内容">
                       <div class="editor-toolbar">
-                        <span class="tip-text">可用变量：${username}, ${code}</span>
+                        <span class="tip-text">可用变量：${username}, ${nickname}, ${code}, ${siteUrl}</span>
                         <el-button size="small" text type="primary" @click="previewTemplate('forgot_password')">预览效果</el-button>
                       </div>
                       <el-input
@@ -146,6 +146,64 @@
                     </el-form-item>
                     <el-form-item>
                       <el-button type="primary" @click="handleSaveTemplate('forgot_password')" :loading="savingTemplate === 'forgot_password'">保存模板</el-button>
+                    </el-form-item>
+                  </el-form>
+                </div>
+              </el-tab-pane>
+
+              <el-tab-pane label="重置密码邮件" name="admin_reset_password">
+                <template #label>
+                  <el-icon><Key /></el-icon> 重置密码邮件
+                </template>
+                <div class="template-editor">
+                  <el-form :model="resetPasswordTemplate" label-width="80px">
+                    <el-form-item label="邮件主题">
+                      <el-input v-model="resetPasswordTemplate.subject" />
+                    </el-form-item>
+                    <el-form-item label="邮件内容">
+                      <div class="editor-toolbar">
+                        <span class="tip-text">可用变量：${username}, ${nickname}, ${resetTime}, ${newPassword}, ${siteUrl}</span>
+                        <el-button size="small" text type="primary" @click="previewTemplate('admin_reset_password')">预览效果</el-button>
+                      </div>
+                      <el-input
+                        v-model="resetPasswordTemplate.content"
+                        type="textarea"
+                        :rows="16"
+                        class="html-editor"
+                        placeholder="支持 HTML 格式"
+                      />
+                    </el-form-item>
+                    <el-form-item>
+                      <el-button type="primary" @click="handleSaveTemplate('admin_reset_password')" :loading="savingTemplate === 'admin_reset_password'">保存模板</el-button>
+                    </el-form-item>
+                  </el-form>
+                </div>
+              </el-tab-pane>
+
+              <el-tab-pane label="新增用户邮件" name="create_user">
+                <template #label>
+                  <el-icon><User /></el-icon> 新增用户邮件
+                </template>
+                <div class="template-editor">
+                  <el-form :model="createUserTemplate" label-width="80px">
+                    <el-form-item label="邮件主题">
+                      <el-input v-model="createUserTemplate.subject" />
+                    </el-form-item>
+                    <el-form-item label="邮件内容">
+                      <div class="editor-toolbar">
+                        <span class="tip-text">可用变量：${username}, ${nickname}, ${password}, ${createTime}, ${siteUrl}</span>
+                        <el-button size="small" text type="primary" @click="previewTemplate('create_user')">预览效果</el-button>
+                      </div>
+                      <el-input
+                        v-model="createUserTemplate.content"
+                        type="textarea"
+                        :rows="16"
+                        class="html-editor"
+                        placeholder="支持 HTML 格式"
+                      />
+                    </el-form-item>
+                    <el-form-item>
+                      <el-button type="primary" @click="handleSaveTemplate('create_user')" :loading="savingTemplate === 'create_user'">保存模板</el-button>
                     </el-form-item>
                   </el-form>
                 </div>
@@ -169,7 +227,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Message, Key } from '@element-plus/icons-vue'
+import { Message, Key, User } from '@element-plus/icons-vue'
 import {
   getSmtpConfig,
   saveSmtpConfig,
@@ -204,6 +262,8 @@ const smtpRules = {
 
 const registerTemplate = reactive({ subject: '', content: '' })
 const forgotTemplate = reactive({ subject: '', content: '' })
+const resetPasswordTemplate = reactive({ subject: '', content: '' })
+const createUserTemplate = reactive({ subject: '', content: '' })
 const savingTemplate = ref('')
 
 const testEmailVisible = ref(false)
@@ -242,6 +302,14 @@ const loadTemplates = async () => {
     if (templates.forgot_password) {
       forgotTemplate.subject = templates.forgot_password.subject || ''
       forgotTemplate.content = templates.forgot_password.content || ''
+    }
+    if (templates.admin_reset_password) {
+      resetPasswordTemplate.subject = templates.admin_reset_password.subject || ''
+      resetPasswordTemplate.content = templates.admin_reset_password.content || ''
+    }
+    if (templates.create_user) {
+      createUserTemplate.subject = templates.create_user.subject || ''
+      createUserTemplate.content = templates.create_user.content || ''
     }
   } catch (e) {
     /* ignore */
@@ -305,9 +373,23 @@ const confirmSendTestEmail = async () => {
 const handleSaveTemplate = async (type) => {
   savingTemplate.value = type
   try {
-    const template = type === 'register'
-      ? { ...registerTemplate }
-      : { ...forgotTemplate }
+    let template
+    switch (type) {
+      case 'register':
+        template = { ...registerTemplate }
+        break
+      case 'forgot_password':
+        template = { ...forgotTemplate }
+        break
+      case 'admin_reset_password':
+        template = { ...resetPasswordTemplate }
+        break
+      case 'create_user':
+        template = { ...createUserTemplate }
+        break
+      default:
+        return
+    }
     await saveEmailTemplate(type, template)
     ElMessage.success('模板保存成功')
   } catch (e) {
@@ -319,14 +401,40 @@ const handleSaveTemplate = async (type) => {
 
 const previewTemplate = (type) => {
   let content
-  if (type === 'register') {
-    content = registerTemplate.content
-      .replace(/\$\{username\}/g, '<strong>张三</strong>')
-      .replace(/\$\{loginTime\}/g, new Date().toLocaleString('zh-CN'))
-  } else {
-    content = forgotTemplate.content
-      .replace(/\$\{username\}/g, '<strong>张三</strong>')
-      .replace(/\$\{code\}/g, '<span style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#e6a23c;">123456</span>')
+  const siteUrl = 'https://mmt.atour.life'
+  switch (type) {
+    case 'register':
+      content = registerTemplate.content
+        .replace(/\$\{username\}/g, '<strong>zhangsan</strong>')
+        .replace(/\$\{nickname\}/g, '<strong>张三</strong>')
+        .replace(/\$\{loginTime\}/g, new Date().toLocaleString('zh-CN'))
+        .replace(/\$\{siteUrl\}/g, siteUrl)
+      break
+    case 'forgot_password':
+      content = forgotTemplate.content
+        .replace(/\$\{username\}/g, '<strong>zhangsan</strong>')
+        .replace(/\$\{nickname\}/g, '<strong>张三</strong>')
+        .replace(/\$\{code\}/g, '<span style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#e6a23c;">123456</span>')
+        .replace(/\$\{siteUrl\}/g, siteUrl)
+      break
+    case 'admin_reset_password':
+      content = resetPasswordTemplate.content
+        .replace(/\$\{username\}/g, '<strong>zhangsan</strong>')
+        .replace(/\$\{nickname\}/g, '<strong>张三</strong>')
+        .replace(/\$\{resetTime\}/g, new Date().toLocaleString('zh-CN'))
+        .replace(/\$\{newPassword\}/g, '<strong>123456</strong>')
+        .replace(/\$\{siteUrl\}/g, siteUrl)
+      break
+    case 'create_user':
+      content = createUserTemplate.content
+        .replace(/\$\{username\}/g, '<strong>zhangsan</strong>')
+        .replace(/\$\{nickname\}/g, '<strong>张三</strong>')
+        .replace(/\$\{password\}/g, '<strong>123456</strong>')
+        .replace(/\$\{createTime\}/g, new Date().toLocaleString('zh-CN'))
+        .replace(/\$\{siteUrl\}/g, siteUrl)
+      break
+    default:
+      content = ''
   }
   previewContent.value = content
   previewVisible.value = true

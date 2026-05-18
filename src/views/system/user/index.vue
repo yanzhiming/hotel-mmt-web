@@ -246,9 +246,14 @@ const handleStatusChange = async (row, val) => {
 }
 
 const handleResetPwd = async (row) => {
-  await ElMessageBox.confirm(`确定重置用户 "${row.username}" 的密码为 123456 吗？`, '提示', { type: 'warning' })
-  await resetUserPassword(row.id)
-  ElMessage.success('密码已重置为 123456')
+  const hasEmail = row.email ? '已向该用户邮箱发送通知' : '该用户未绑定邮箱'
+  await ElMessageBox.confirm(`确定重置用户 "${row.username}" 的密码为 123456 吗？\n\n${hasEmail}`, '重置密码', { type: 'warning' })
+  const res = await resetUserPassword(row.id)
+  if (res.data?.emailSent) {
+    ElMessage.success('密码已重置为 123456，邮件通知已发送')
+  } else {
+    ElMessage.success('密码已重置为 123456（用户未绑定邮箱）')
+  }
 }
 
 onMounted(() => {

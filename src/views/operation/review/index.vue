@@ -97,15 +97,35 @@
               </div>
             </el-card>
 
-            <!-- 模块 A: 实时得分 -->
-            <el-card shadow="never" class="score-card">
-              <template #header><span>官网实时推算</span></template>
-              <div class="live-score" :class="scoreColorClass">
-                <span class="score-value">{{ currentScore !== null ? currentScore.toFixed(4) : '--' }}</span>
-                <span class="score-label">/ 5</span>
-              </div>
-              <div v-if="currentScore === null" class="no-data">暂无评分数据</div>
-            </el-card>
+            <!-- 模块 A: 分数卡片组 -->
+            <div class="score-card-group">
+              <!-- 今日官网分数 (日期往前推一天) -->
+              <el-card shadow="never" class="score-card">
+                <template #header><span>今日官网分数（测试版）</span></template>
+                <div class="score-date-range">{{ todayScoreDateRange }}</div>
+                <div class="live-score" :class="todayScoreColorClass">
+                  <span class="score-value">{{ todayScore !== null ? todayScore.toFixed(4) : '--' }}</span>
+                  <span class="score-label">/ 5</span>
+                </div>
+                <div v-if="todayScore === null" class="no-data">暂无评分数据</div>
+                <div class="score-hint">（日期和权重均往前推一天）</div>
+              </el-card>
+
+              <!-- 实时得分 -->
+              <el-card shadow="never" class="score-card">
+                <template #header><span>官网实时推算</span></template>
+                <div class="score-date-range">{{ currentScoreDateRange }}</div>
+                <div class="live-score" :class="scoreColorClass">
+                  <span class="score-value">{{ currentScore !== null ? currentScore.toFixed(4) : '--' }}</span>
+                  <span class="score-label">/ 5</span>
+                </div>
+                <div v-if="currentScore === null" class="no-data">暂无评分数据</div>
+                <div class="score-compare" v-if="scoreDiffInfo.trend">
+                  <span class="compare-label">与今日官网分数相比：</span>
+                  <span :class="['compare-value', scoreDiffInfo.class]">{{ scoreDiffInfo.trend }}{{ scoreDiffInfo.text }}</span>
+                </div>
+              </el-card>
+            </div>
 
             <!-- 模块 B: 目标推算 -->
             <el-card shadow="never" class="goal-card">
@@ -585,6 +605,97 @@ const scoreColorClass = computed(() => {
   if (currentScore.value >= 4.8) return 'score-green'
   if (currentScore.value >= 4.5) return 'score-orange'
   return 'score-red'
+})
+
+// 今日分数（日期和权重都往前推一天）
+const todayWeightInfo = computed(() => {
+  const days = daysSinceOpening.value
+  if (days === null) return getWeightRow(179, totalReviews180.value)
+  return getWeightRow(days - 1, totalReviews180.value)
+})
+
+const todayWeightedSums = computed(() => {
+  if (allReviewData.value.length === 0) return { a: 0, b: 0, c: 0, d: 0, totalRaw: 0 }
+  const yesterday = new Date()
+  yesterday.setHours(0, 0, 0, 0)
+  yesterday.setDate(yesterday.getDate() - 1)
+  const maxDays = totalDays.value
+  const data = allReviewData.value.slice(0, maxDays)
+  return calculateWeightedSums(data, todayWeightInfo.value.weights, yesterday)
+})
+
+const todayScore = computed(() => {
+  const { a, b, c, d } = todayWeightedSums.value
+  return calculateScore(a, b, c, d)
+})
+
+const todayScoreColorClass = computed(() => {
+  if (todayScore.value === null) return ''
+  if (todayScore.value >= 4.8) return 'score-green'
+  if (todayScore.value >= 4.5) return 'score-orange'
+  return 'score-red'
+})
+
+// 今日官网分数的日期范围
+const todayScoreDateRange = computed(() => {
+  const yesterday = new Date()
+  yesterday.setHours(0, 0, 0, 0)
+  yesterday.setDate(yesterday.getDate() - 1)
+  
+  const maxDays = totalDays.value
+  const startDate = new Date(yesterday)
+  startDate.setDate(startDate.getDate() - (maxDays - 1))
+  
+  const formatDate = (d) => {
+    const year = d.getFullYear()
+    const month = d.getMonth() + 1
+    const day = d.getDate()
+    return `${year}年${month}月${day}日`
+  }
+  
+  return `${formatDate(startDate)} ~ ${formatDate(yesterday)}`
+})
+
+// 官网实时推算的日期范围
+const currentScoreDateRange = computed(() => {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  
+  const maxDays = totalDays.value
+  const startDate = new Date(today)
+  startDate.setDate(startDate.getDate() - (maxDays - 1))
+  
+  const formatDate = (d) => {
+    const year = d.getFullYear()
+    const month = d.getMonth() + 1
+    const day = d.getDate()
+    return `${year}年${month}月${day}日`
+  }
+  
+  return `${formatDate(startDate)} ~ ${formatDate(today)}`
+})
+
+// 分数差距计算（今日官网分数 - 官网实时推算分数）
+const scoreDiff = computed(() => {
+  if (todayScore.value === null || currentScore.value === null) return null
+  return todayScore.value - currentScore.value
+})
+
+// 分数差距状态（实时推算相对于今日官网分数的变化）
+const scoreDiffInfo = computed(() => {
+  const diff = scoreDiff.value
+  if (diff === null) return { text: '--', class: '', trend: '' }
+  
+  const absDiff = Math.abs(diff)
+  const formattedDiff = absDiff.toFixed(4)
+  
+  if (diff > 0) {
+    return { text: `-${formattedDiff}`, class: 'score-down', trend: '下降' }
+  } else if (diff < 0) {
+    return { text: `+${formattedDiff}`, class: 'score-up', trend: '上涨' }
+  } else {
+    return { text: '0.0000', class: 'score-same', trend: '持平' }
+  }
 })
 
 // 统计
@@ -1260,6 +1371,58 @@ onUnmounted(() => {
   padding: 10px 0;
 }
 
+.score-hint {
+  text-align: center;
+  color: #909399;
+  font-size: 12px;
+  padding-top: 8px;
+}
+
+.score-date-range {
+  text-align: center;
+  color: #606266;
+  font-size: 13px;
+  padding: 8px 0 4px;
+}
+
+.score-compare {
+  text-align: center;
+  padding-top: 8px;
+  font-size: 13px;
+  color: #606266;
+}
+
+.compare-label {
+  margin-right: 4px;
+}
+
+.compare-value {
+  font-weight: 600;
+}
+
+.score-up {
+  color: #67c23a;
+}
+
+.score-down {
+  color: #f56c6c;
+}
+
+.score-same {
+  color: #909399;
+}
+
+/* 分数卡片组 - PC端并排显示 */
+.score-card-group {
+  display: flex;
+  gap: 16px;
+}
+
+.score-card-group .score-card {
+  flex: 1;
+  min-width: 0;
+}
+
 /* 全渠道分数卡片 */
 .channel-score-card .channel-score-content {
   display: flex;
@@ -1419,6 +1582,9 @@ span.cell-poor { color: #f56c6c; font-weight: 600; }
   .left-panel {
     flex: 1;
     max-width: 100%;
+  }
+  .score-card-group {
+    flex-direction: column;
   }
 }
 
