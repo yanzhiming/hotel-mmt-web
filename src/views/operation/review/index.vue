@@ -607,11 +607,11 @@ const scoreColorClass = computed(() => {
   return 'score-red'
 })
 
-// 今日分数（日期和权重都往前推一天）
+// 今日分数（参考日期为昨天，即昨天计算出来的分数）
 const todayWeightInfo = computed(() => {
   const days = daysSinceOpening.value
-  if (days === null) return getWeightRow(179, totalReviews180.value)
-  return getWeightRow(days - 1, totalReviews180.value)
+  if (days === null) return getWeightRow(180, totalReviews180.value)
+  return getWeightRow(days, totalReviews180.value)
 })
 
 const todayWeightedSums = computed(() => {
@@ -620,7 +620,8 @@ const todayWeightedSums = computed(() => {
   yesterday.setHours(0, 0, 0, 0)
   yesterday.setDate(yesterday.getDate() - 1)
   const maxDays = totalDays.value
-  const data = allReviewData.value.slice(0, maxDays)
+  // 从 index 1 开始（跳过今天），取 maxDays 天（昨天到 maxDays-1 天前）
+  const data = allReviewData.value.slice(1, maxDays + 1)
   return calculateWeightedSums(data, todayWeightInfo.value.weights, yesterday)
 })
 
