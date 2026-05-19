@@ -79,7 +79,7 @@
     </el-card>
 
     <!-- 新增/编辑对话框 -->
-    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="520px" destroy-on-close>
+    <el-dialog align-center :title="dialogTitle" v-model="dialogVisible" width="520px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="80px">
         <el-form-item label="用户名" prop="username">
           <el-input v-model="form.username" :disabled="!!form.id" placeholder="请输入用户名" />

@@ -348,7 +348,7 @@
     <el-empty v-if="hotels.length === 0 && !hotelsLoading" description="暂无可访问的酒店，请先在酒店管理中创建或绑定酒店" />
 
     <!-- 评分规则弹窗 -->
-    <el-dialog v-model="ruleDialogVisible" title="评分规则说明" width="680px" :style="{ maxHeight: '90vh' }">
+    <el-dialog v-model="ruleDialogVisible" title="评分规则说明" width="680px" :style="{ maxHeight: '90vh' }" align-center>
       <div class="rule-content">
         <h4>一、评分公式</h4>
         <div class="rule-formula">

@@ -53,7 +53,7 @@
     </el-card>
 
     <!-- 新增/编辑对话框 -->
-    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="560px" destroy-on-close>
+    <el-dialog align-center :title="dialogTitle" v-model="dialogVisible" width="560px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="90px">
         <el-form-item label="上级权限">
           <el-tree-select

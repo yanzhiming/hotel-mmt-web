@@ -126,7 +126,7 @@
     </el-card>
 
     <!-- 详情对话框 -->
-    <el-dialog title="操作详情" v-model="detailVisible" width="700px">
+    <el-dialog align-center title="操作详情" v-model="detailVisible" width="700px">
       <el-descriptions :column="2" border>
         <el-descriptions-item label="操作人">
           <el-tag type="info" size="small">{{ detail.username }}</el-tag>

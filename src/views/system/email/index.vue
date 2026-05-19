@@ -75,7 +75,7 @@
             </el-form>
 
             <!-- 发送测试邮件对话框 -->
-            <el-dialog v-model="testEmailVisible" title="发送测试邮件" width="450px" destroy-on-close>
+            <el-dialog align-center v-model="testEmailVisible" title="发送测试邮件" width="450px" destroy-on-close>
               <el-form :model="testEmailForm" label-width="80px">
                 <el-form-item label="收件人" required>
                   <el-input v-model="testEmailForm.to" placeholder="请输入接收测试邮件的邮箱地址" />
@@ -215,7 +215,7 @@
     </el-card>
 
     <!-- 预览对话框 -->
-    <el-dialog v-model="previewVisible" title="邮件预览" width="700px" destroy-on-close>
+    <el-dialog align-center v-model="previewVisible" title="邮件预览" width="700px" destroy-on-close>
       <div class="email-preview" v-html="previewContent"></div>
       <template #footer>
         <el-button @click="previewVisible = false">关闭</el-button>

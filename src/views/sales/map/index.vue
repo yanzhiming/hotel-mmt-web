@@ -154,7 +154,7 @@
     </div>
 
     <!-- 搜索模态框 -->
-    <el-dialog v-model="searchModalVisible" title="地址搜索" :width="searchModalWidth" :top="'10%'" :z-index="100000"
+    <el-dialog align-center v-model="searchModalVisible" title="地址搜索" :width="searchModalWidth" :top="'10%'" :z-index="100000"
       :draggable="isPc" :class="{ 'search-dialog': true }" @close="closeSearchModal">
       <div class="search-modal-content">
         <MapSearch :map="mapInstance" :selected-lng="selectedLng" :selected-lat="selectedLat"
@@ -165,7 +165,7 @@
     </el-dialog>
 
     <!-- 公司列表模态框 -->
-    <el-dialog v-model="companyModalVisible" title="公司列表" :width="companyModalWidth" :top="'10%'" :z-index="100000"
+    <el-dialog align-center v-model="companyModalVisible" title="公司列表" :width="companyModalWidth" :top="'10%'" :z-index="100000"
       :draggable="isPc" @close="closeCompanyModal">
       <div class="company-modal-content">
         <div class="company-search-bar">

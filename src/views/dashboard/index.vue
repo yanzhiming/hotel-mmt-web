@@ -39,6 +39,24 @@
       </el-card>
     </div>
 
+    <!-- 财务统计卡片 -->
+    <div class="finance-stats">
+      <el-card shadow="never" class="finance-card">
+        <div class="finance-card-body">
+          <div class="finance-title">待报销金额</div>
+          <div class="finance-value pending">¥{{ financeStats.pendingAmount }}</div>
+          <div class="finance-desc">未提交报销的因公支出总额</div>
+        </div>
+      </el-card>
+      <el-card shadow="never" class="finance-card">
+        <div class="finance-card-body">
+          <div class="finance-title">报销中金额</div>
+          <div class="finance-value reimbursing">¥{{ financeStats.reimbursingAmount }}</div>
+          <div class="finance-desc">已提交报销，尚未回款</div>
+        </div>
+      </el-card>
+    </div>
+
     <!-- 酒店实时评分卡片 -->
     <el-card v-if="hotels.length > 0" shadow="never" class="score-card-wrap">
       <template #header>
@@ -92,6 +110,7 @@ import { getReviewHotels, getReviewData } from '@/api/review'
 import { getAnnouncement, updateAnnouncement } from '@/api/announcement'
 import { getWeightRow, calculateWeightedSums, calculateScore } from '@/utils/scoreEngine'
 import MessageBoard from '@/components/MessageBoard.vue'
+import { getIncomeExpenseStats } from '@/api/finance'
 
 const userStore = useUserStore()
 
@@ -193,6 +212,18 @@ const saveAnnouncement = async () => {
   }
 }
 
+const financeStats = ref({ pendingAmount: 0, reimbursingAmount: 0 })
+
+const loadFinanceStats = async () => {
+  try {
+    const res = await getIncomeExpenseStats()
+    financeStats.value.pendingAmount = res.data.pending_amount || 0
+    financeStats.value.reimbursingAmount = res.data.reimbursing_amount || 0
+  } catch (e) {
+    console.error('加载财务统计失败:', e)
+  }
+}
+
 // 加载指定酒店的点评原始数据，前端计算评分
 const loadScore = async (hotelId) => {
   const id = hotelId || selectedHotelId.value
@@ -227,6 +258,7 @@ watch(selectedHotelId, (newId) => {
 
 onMounted(async () => {
   await loadAnnouncement()
+  loadFinanceStats()
 
   try {
     const res = await getReviewHotels()
@@ -286,6 +318,46 @@ onMounted(async () => {
   margin-top: 12px;
 }
 
+.finance-stats {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.finance-card {
+  flex: 1;
+}
+
+.finance-card-body {
+  text-align: center;
+  padding: 12px 0;
+}
+
+.finance-title {
+  font-size: 14px;
+  color: #909399;
+  margin-bottom: 8px;
+}
+
+.finance-value {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.finance-value.pending {
+  color: #909399;
+}
+
+.finance-value.reimbursing {
+  color: #409EFF;
+}
+
+.finance-desc {
+  font-size: 12px;
+  color: #c0c4cc;
+}
+
 /* 酒店评分卡片 */
 .score-card-wrap {
   margin-bottom: 16px;
@@ -337,6 +409,10 @@ onMounted(async () => {
 
 @media (max-width: 768px) {
   .top-cards {
+    flex-direction: column;
+  }
+
+  .finance-stats {
     flex-direction: column;
   }
   

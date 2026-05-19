@@ -85,7 +85,7 @@
     </el-card>
 
     <!-- 新增/编辑对话框 -->
-    <el-dialog :title="dialogTitle" v-model="dialogVisible" :width="isAdmin ? '560px' : '600px'" destroy-on-close>
+    <el-dialog :title="dialogTitle" v-model="dialogVisible" :width="isAdmin ? '560px' : '600px'" align-center destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="100px">
         <template v-if="isAdmin && !form.id">
           <el-form-item label="企业名称" prop="name">
@@ -154,7 +154,7 @@
     </el-dialog>
 
     <!-- 地图选择位置模态框 -->
-    <el-dialog v-model="mapSelectModalVisible" title="从地图选择位置" width="700px" :center="true" destroy-on-close @close="closeMapSelectModal">
+    <el-dialog v-model="mapSelectModalVisible" title="从地图选择位置" width="700px" align-center destroy-on-close @close="closeMapSelectModal">
       <MapSelect
         ref="mapSelectRef"
         :key="mapSelectKey"
@@ -171,7 +171,7 @@
     </el-dialog>
 
     <!-- 绑定酒店对话框（管理员） -->
-    <el-dialog title="绑定酒店列表" v-model="hotelDialogVisible" width="800px" destroy-on-close>
+    <el-dialog title="绑定酒店列表" v-model="hotelDialogVisible" width="800px" align-center destroy-on-close>
       <div class="hotel-dialog-header">
         <span class="header-label">企业名称：</span>
         <span class="header-value">{{ currentCompany.name }}</span>

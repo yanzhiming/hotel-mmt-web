@@ -74,7 +74,7 @@
     </el-card>
 
     <!-- 新增/编辑对话框 -->
-    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="480px" destroy-on-close>
+    <el-dialog align-center :title="dialogTitle" v-model="dialogVisible" width="480px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="80px">
         <el-form-item label="酒店编号" prop="hotelCode">
           <el-input v-model="form.hotelCode" :disabled="!!form.id" placeholder="请输入酒店编号" />
@@ -108,7 +108,7 @@
     </el-dialog>
 
     <!-- 绑定用户对话框 -->
-    <el-dialog title="绑定用户" v-model="bindVisible" width="560px" destroy-on-close>
+    <el-dialog align-center title="绑定用户" v-model="bindVisible" width="560px" destroy-on-close>
       <div style="margin-bottom: 16px">
         <span style="font-weight: bold">当前酒店：</span>{{ currentHotel.hotel_name }}
       </div>
@@ -150,7 +150,7 @@
     </el-dialog>
 
     <!-- 天地图选择对话框 -->
-    <el-dialog title="选择酒店位置" v-model="mapDialogVisible" width="900px" destroy-on-close>
+    <el-dialog align-center title="选择酒店位置" v-model="mapDialogVisible" width="900px" destroy-on-close>
       <div class="map-container">
         <div class="map-left-panel">
           <tdt-map :center="mapCenter" :zoom="mapZoom" :zoomControl="false" @click="handleMapClick" @init="handleMapInit" style="width: 100%; height: 400px;">

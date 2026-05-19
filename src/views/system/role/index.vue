@@ -64,7 +64,7 @@
     </el-card>
 
     <!-- 新增/编辑对话框 -->
-    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="480px" destroy-on-close>
+    <el-dialog align-center :title="dialogTitle" v-model="dialogVisible" width="480px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="80px">
         <el-form-item label="角色名称" prop="roleName">
           <el-input v-model="form.roleName" placeholder="请输入角色名称" />
@@ -92,7 +92,7 @@
     </el-dialog>
 
     <!-- 分配权限对话框 -->
-    <el-dialog title="分配权限" v-model="assignVisible" width="480px" destroy-on-close>
+    <el-dialog align-center title="分配权限" v-model="assignVisible" width="480px" destroy-on-close>
       <el-tree
         ref="treeRef"
         :data="permTree"
