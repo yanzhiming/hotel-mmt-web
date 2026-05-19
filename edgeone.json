@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/*",
+      "destination": "/api/:splat"
+    },
+    {
+      "source": "/assets/*",
+      "destination": "/assets/:splat"
+    },
+    {
+      "source": "/favicon.svg",
+      "destination": "/favicon.svg"
+    },
+    {
+      "source": "/*",
+      "destination": "/index.html"
+    }
+  ]
+}
