@@ -533,7 +533,7 @@ const buildFullHtml = async () => {
   let html = receiptRenderBox.value.innerHTML
   render(null, receiptRenderBox.value)
 
-  const baseUrl = (import.meta.env.VITE_API_BASE_URL || window.location.origin).replace(/\/$/, '')
+  const baseUrl = window.location.origin
 
   for (const sheet of voucherSheets.value) {
     const fullImages = sheet.images.map(img => ({
