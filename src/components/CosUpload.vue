@@ -29,6 +29,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { getCosAuth, getCosConfig } from '@/api/cos'
+import { getImgUrl } from '@/utils/imgUrl'
 import COS from 'cos-js-sdk-v5'
 
 const props = defineProps({
@@ -91,7 +92,7 @@ const fileList = computed({
   get: () => (props.modelValue || []).map((url, i) => ({
     uid: i,
     name: url.split('/').pop() || `文件${i + 1}`,
-    url,
+    url: getImgUrl(url),
     status: 'success'
   })),
   set: (val) => {

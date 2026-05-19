@@ -177,6 +177,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh as RefreshIcon } from '@element-plus/icons-vue'
 import { getSettings, updateSingleSetting } from '@/api/setting'
 import { getCosConfig, listCosFiles, deleteCosFile } from '@/api/cos'
+import { getImgUrl } from '@/utils/imgUrl'
 import CosUpload from '@/components/CosUpload.vue'
 
 const activeTab = ref('config')
@@ -311,7 +312,7 @@ const previewFile = (row) => {
   const ext = (row.key || '').split('.').pop().toLowerCase()
   const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg']
   const pdfExts = ['pdf']
-  previewUrl.value = row.proxyUrl || row.url
+  previewUrl.value = getImgUrl(row.proxyUrl || row.url)
   if (imageExts.includes(ext)) {
     previewType.value = 'image'
   } else if (pdfExts.includes(ext)) {

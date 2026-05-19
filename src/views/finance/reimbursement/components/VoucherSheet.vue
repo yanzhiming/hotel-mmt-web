@@ -32,7 +32,7 @@
               :style="imgStyle(img)"
               @mousedown.stop="onImgMouseDown($event, idx)"
             >
-              <img :src="img.src" class="voucher-img" draggable="false" />
+              <img :src="getImgUrl(img.src)" class="voucher-img" draggable="false" />
               <div v-if="selectedId === img.id" class="resize-handle" @mousedown.stop="onResizeMouseDown($event, idx)" />
               <div v-if="selectedId === img.id" class="delete-btn" @click.stop="removeImage(idx)">×</div>
             </div>
@@ -65,6 +65,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { getImgUrl } from '@/utils/imgUrl'
 
 const props = defineProps({
   images: { type: Array, default: () => [] },

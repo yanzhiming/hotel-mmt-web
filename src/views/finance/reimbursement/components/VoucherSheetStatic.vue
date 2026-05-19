@@ -23,7 +23,7 @@
               class="voucher-img-wrap"
               :style="{ left: img.x + '%', top: img.y + '%', width: img.w + '%', height: img.h + '%' }"
             >
-              <img :src="img.src" class="voucher-img" />
+              <img :src="getImgUrl(img.src)" class="voucher-img" />
             </div>
           </div>
           <table class="receipt-footer-table">
@@ -53,6 +53,8 @@
 </template>
 
 <script setup>
+import { getImgUrl } from '@/utils/imgUrl'
+
 defineProps({
   images: { type: Array, default: () => [] },
   totalAmount: { type: Number, default: 0 }
