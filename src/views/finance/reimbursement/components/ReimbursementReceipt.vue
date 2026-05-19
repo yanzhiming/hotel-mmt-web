@@ -17,7 +17,7 @@
               <span style="display:inline-block; width:3.33cqw;"></span>日
             </div>
             <div style="width: 18.88cqw; text-align: right;">
-              单据及附件共<span class="filled-data" style="display:inline-block; width: 6cqw; border-bottom: 1px solid #1a5c9e; margin: 0 0.55cqw;">{{ pages.length }}</span>页
+              单据及附件共<span class="filled-data" style="display:inline-block; width: 6cqw; border-bottom: 1px solid #1a5c9e; margin: 0 0.55cqw; text-align: center;"></span>页
             </div>
           </div>
           <table class="receipt-table">
@@ -162,28 +162,32 @@ function toChineseAmount(amount) {
 </script>
 
 <style scoped>
+.page-break-print {
+  page-break-after: always;
+  break-after: page;
+}
+
 .receipt-wrapper {
   font-family: "Kaiti", "STKaiti", "华文楷体", "SimKai", "Heiti", "SimHei", "Microsoft YaHei", sans-serif;
-  padding: 20px 10px;
+  padding: 0;
   display: flex;
   justify-content: center;
   align-items: center;
   background-color: #f1f1f1;
 }
 
-.page-break-print {
-  page-break-after: always;
-}
-
 .receipt-container {
   background-color: #ffffff;
-  width: 100%;
-  max-width: 900px;
+  width: 210mm;
+  height: 135mm;
   padding: 2.2cqw 3.3cqw;
   display: flex;
+  align-items: center;
   color: #1a5c9e;
   box-sizing: border-box;
   container-type: inline-size;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .receipt-side-text {
@@ -193,6 +197,7 @@ function toChineseAmount(amount) {
   justify-content: center;
   border-right: 1px dashed #ccc;
   margin-right: 2.22cqw;
+  align-self: stretch;
 }
 
 .side-text-inner {
@@ -205,6 +210,9 @@ function toChineseAmount(amount) {
 
 .receipt-main {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .receipt-title {

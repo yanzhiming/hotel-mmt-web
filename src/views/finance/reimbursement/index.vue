@@ -191,9 +191,34 @@
     </el-dialog>
 
     <!-- 报销单预览弹窗 -->
-    <el-dialog title="报销单预览" v-model="receiptVisible" width="980px" align-center destroy-on-close @opened="onReceiptDialogOpened">
+    <el-dialog title="生成报销单" v-model="receiptVisible" width="980px" align-center destroy-on-close @opened="onReceiptDialogOpened">
       <div ref="receiptRenderBox" v-show="false"></div>
-      <iframe ref="receiptIframe" class="receipt-iframe" :src="receiptSrc" />
+      <el-tabs v-model="previewTab" type="border-card">
+        <el-tab-pane label="费用报销单" name="receipt">
+          <iframe ref="receiptIframe" class="receipt-iframe" :src="receiptSrc" />
+        </el-tab-pane>
+        <el-tab-pane label="凭证粘贴单" name="voucher">
+          <div class="voucher-editor-scroll">
+          <div class="voucher-editor-header">
+            <el-button size="small" type="primary" @click="addVoucherSheet">添加粘贴单</el-button>
+            <el-button size="small" type="success" @click="autoFillVoucherImages">自动填入凭证图片</el-button>
+            <el-button size="small" @click="refreshReceiptPreview">刷新报销单预览</el-button>
+          </div>
+          <div v-for="(sheet, si) in voucherSheets" :key="si" class="voucher-editor-sheet">
+            <div class="voucher-sheet-header">
+              <span>粘贴单 {{ si + 1 }} / {{ voucherSheets.length }}</span>
+              <el-button v-if="voucherSheets.length > 1" size="small" type="danger" text @click="removeVoucherSheet(si)">删除此单</el-button>
+            </div>
+            <VoucherSheet
+              :images="sheet.images"
+              :total-amount="voucherTotalAmount"
+              :editable="true"
+              @update:images="onVoucherImagesUpdate(si, $event)"
+            />
+          </div>
+          </div>
+        </el-tab-pane>
+      </el-tabs>
       <template #footer>
         <el-button @click="handleCloseReceiptDialog">关闭</el-button>
         <el-button type="primary" @click="handlePrintReceipt">打印</el-button>
@@ -207,6 +232,8 @@ import { ref, reactive, computed, onMounted, nextTick, h, render } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, Delete, PictureFilled } from '@element-plus/icons-vue'
 import ReimbursementReceipt from './components/ReimbursementReceipt.vue'
+import VoucherSheet from './components/VoucherSheet.vue'
+import VoucherSheetStatic from './components/VoucherSheetStatic.vue'
 import {
   getReimbursementList, getReimbursementDetail, createReimbursement,
   updateReimbursement, deleteReimbursement, confirmPayment,
@@ -434,6 +461,9 @@ const receiptSrc = ref('')
 const receiptIframe = ref(null)
 const receiptRenderBox = ref(null)
 const receiptBlobUrl = ref(null)
+const previewTab = ref('receipt')
+const voucherSheets = ref([{ images: [] }])
+const voucherTotalAmount = ref(0)
 
 const showReceiptDialog = () => {
   if (!detail.value) return
@@ -442,18 +472,101 @@ const showReceiptDialog = () => {
     receiptBlobUrl.value = null
   }
   receiptSrc.value = ''
+  previewTab.value = 'receipt'
+  initVoucherSheets()
   receiptVisible.value = true
 }
 
-const onReceiptDialogOpened = async () => {
-  await nextTick()
-  if (!receiptRenderBox.value || !detail.value) return
+const initVoucherSheets = () => {
+  const allImages = []
+  if (detail.value && detail.value.items) {
+    for (const item of detail.value.items) {
+      const imgs = item.receiptImages || item.receipt_images || []
+      for (const src of imgs) {
+        if (src) allImages.push(src)
+      }
+    }
+  }
+  voucherTotalAmount.value = parseFloat(detail.value?.totalAmount || 0)
+  if (allImages.length > 0) {
+    voucherSheets.value = [{ images: allImages.map((src, i) => ({
+      id: Date.now() + i,
+      src,
+      x: (i % 3) * 30,
+      y: Math.floor(i / 3) * 28,
+      w: 28,
+      h: 26
+    })) }]
+  } else {
+    voucherSheets.value = [{ images: [] }]
+  }
+}
+
+const autoFillVoucherImages = () => {
+  initVoucherSheets()
+  ElMessage.success('已自动填入所有凭证图片')
+}
+
+const addVoucherSheet = () => {
+  voucherSheets.value.push({ images: [] })
+}
+
+const removeVoucherSheet = (si) => {
+  voucherSheets.value.splice(si, 1)
+}
+
+const onVoucherImagesUpdate = (si, images) => {
+  voucherSheets.value[si] = { ...voucherSheets.value[si], images }
+}
+
+const refreshReceiptPreview = () => {
+  renderReceiptToIframe()
+  previewTab.value = 'receipt'
+}
+
+const buildFullHtml = async () => {
+  if (!receiptRenderBox.value || !detail.value) return ''
 
   const vnode = h(ReimbursementReceipt, { detail: { ...detail.value } })
   render(vnode, receiptRenderBox.value)
   await nextTick()
+  let html = receiptRenderBox.value.innerHTML
+  render(null, receiptRenderBox.value)
 
-  const htmlContent = receiptRenderBox.value.innerHTML
+  const baseUrl = (import.meta.env.VITE_API_BASE_URL || window.location.origin).replace(/\/$/, '')
+
+  for (const sheet of voucherSheets.value) {
+    const fullImages = sheet.images.map(img => ({
+      ...img,
+      src: img.src && img.src.startsWith('/') ? baseUrl + img.src : img.src
+    }))
+    const svnode = h(VoucherSheetStatic, {
+      images: fullImages,
+      totalAmount: voucherTotalAmount.value
+    })
+    render(svnode, receiptRenderBox.value)
+    await nextTick()
+    html += receiptRenderBox.value.innerHTML
+    render(null, receiptRenderBox.value)
+  }
+  return html
+}
+
+const buildReceiptOnlyHtml = async () => {
+  if (!receiptRenderBox.value || !detail.value) return ''
+
+  const vnode = h(ReimbursementReceipt, { detail: { ...detail.value } })
+  render(vnode, receiptRenderBox.value)
+  await nextTick()
+  const html = receiptRenderBox.value.innerHTML
+  render(null, receiptRenderBox.value)
+  return html
+}
+
+const renderReceiptToIframe = async () => {
+  const receiptHtml = await buildReceiptOnlyHtml()
+  if (!receiptHtml) return
+
   const allStyles = Array.from(document.querySelectorAll('style'))
     .map(s => s.outerHTML)
     .join('\n')
@@ -461,8 +574,9 @@ const onReceiptDialogOpened = async () => {
   const fullHtml = `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><title>费用报销单</title>
 ${allStyles}
+<style>@page { size: A4 portrait; margin: 0; }</style>
 </head><body style="margin:0;padding:0;">
-${htmlContent}
+${receiptHtml}
 </body></html>`
 
   const blob = new Blob([fullHtml], { type: 'text/html' })
@@ -472,7 +586,11 @@ ${htmlContent}
   }
   receiptBlobUrl.value = url
   receiptSrc.value = url
-  render(null, receiptRenderBox.value)
+}
+
+const onReceiptDialogOpened = async () => {
+  await nextTick()
+  renderReceiptToIframe()
 }
 
 const handleCloseReceiptDialog = () => {
@@ -484,10 +602,35 @@ const handleCloseReceiptDialog = () => {
   receiptSrc.value = ''
 }
 
-const handlePrintReceipt = () => {
-  if (receiptIframe.value && receiptIframe.value.contentWindow) {
-    receiptIframe.value.contentWindow.print()
+const handlePrintReceipt = async () => {
+  const fullHtml = await buildFullHtml()
+  if (!fullHtml) return
+
+  const allStyles = Array.from(document.querySelectorAll('style'))
+    .map(s => s.outerHTML)
+    .join('\n')
+
+  const combinedHtml = `<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>费用报销单</title>
+${allStyles}
+<style>@page { size: A4 portrait; margin: 0; }</style>
+</head><body style="margin:0;padding:0;">
+${fullHtml}
+</body></html>`
+
+  const blob = new Blob([combinedHtml], { type: 'text/html' })
+  if (receiptBlobUrl.value) {
+    URL.revokeObjectURL(receiptBlobUrl.value)
   }
+  const printUrl = URL.createObjectURL(blob)
+  receiptBlobUrl.value = printUrl
+  receiptSrc.value = printUrl
+  await nextTick()
+  setTimeout(() => {
+    if (receiptIframe.value && receiptIframe.value.contentWindow) {
+      receiptIframe.value.contentWindow.print()
+    }
+  }, 500)
 }
 
 // ==================== 确认打款 ====================
@@ -577,7 +720,29 @@ onMounted(() => {
   border: 1px solid #dcdfe6;
 }
 
-.el-dialog.preview-dialog {
-  --el-dialog-margin-top: 5vh !important;
+.voucher-editor-header {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.voucher-editor-sheet {
+  margin-bottom: 16px;
+}
+
+.voucher-sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #606266;
+  font-weight: 600;
+}
+
+.voucher-editor-scroll {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 </style>

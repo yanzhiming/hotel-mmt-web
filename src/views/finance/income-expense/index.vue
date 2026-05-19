@@ -159,11 +159,7 @@
           <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="用途备注" />
         </el-form-item>
         <el-form-item label="发票凭证">
-          <el-upload :action="uploadUrl" :headers="uploadHeaders" list-type="picture-card"
-            :file-list="uploadFileList" :on-success="handleUploadSuccess" :on-remove="handleUploadRemove"
-            multiple :limit="9">
-            <el-icon><Plus /></el-icon>
-          </el-upload>
+          <CosUpload v-model="form.receiptImages" :limit="9" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -178,17 +174,14 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, PictureFilled } from '@element-plus/icons-vue'
+import CosUpload from '@/components/CosUpload.vue'
 import {
   getIncomeExpenseList, getIncomeExpenseStats, getAllCategories,
   createIncomeExpense, updateIncomeExpense, deleteIncomeExpense, batchReimburse
 } from '@/api/finance'
-import { getToken } from '@/utils/auth'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
-
-const uploadUrl = import.meta.env.VITE_API_BASE_URL ? import.meta.env.VITE_API_BASE_URL + '/finance/upload' : '/api/finance/upload'
-const uploadHeaders = computed(() => ({ Authorization: `Bearer ${getToken()}` }))
 
 const stats = reactive({ pendingAmount: 0, reimbursingAmount: 0 })
 const categories = ref([])
@@ -315,7 +308,6 @@ const form = reactive({
   remark: '',
   receiptImages: []
 })
-const uploadFileList = ref([])
 
 const formRules = {
   amount: [{ required: true, message: '请输入金额', trigger: 'blur' }],
@@ -333,7 +325,6 @@ const resetForm = () => {
   form.consumeDate = ''
   form.remark = ''
   form.receiptImages = []
-  uploadFileList.value = []
   isEdit = false
 }
 
@@ -354,26 +345,8 @@ const handleEdit = (row) => {
   form.consumeDate = row.consumeDate
   form.remark = row.remark
   form.receiptImages = row.receiptImages || []
-  uploadFileList.value = (row.receiptImages || []).map((url, i) => ({
-    name: `凭证${i + 1}`,
-    url: url.startsWith('http') ? url : (import.meta.env.VITE_API_BASE_URL || '') + url
-  }))
   dialogTitle.value = '编辑记录'
   dialogVisible.value = true
-}
-
-const handleUploadSuccess = (response) => {
-  if (response.code === 200 && response.data && response.data.urls) {
-    form.receiptImages = [...form.receiptImages, ...response.data.urls]
-  }
-}
-
-const handleUploadRemove = (uploadFile) => {
-  const urlToRemove = uploadFile.url || ''
-  form.receiptImages = form.receiptImages.filter(u => {
-    const full = u.startsWith('http') ? u : (import.meta.env.VITE_API_BASE_URL || '') + u
-    return full !== urlToRemove
-  })
 }
 
 const handleSubmit = async () => {
