@@ -15,6 +15,7 @@
 | vue-tianditu | ^2.7 | 天地图集成 |
 | ECharts | ^5.5 | 图表可视化 |
 | OpenAI | ^6.34 | AI 功能客户端 |
+| cos-js-sdk-v5 | ^1.11 | 腾讯云COS |
 
 ## 快速开始
 
@@ -51,7 +52,7 @@ mmt-web/
 │   ├── bg.jpg                 # 登录页背景
 │   └── sale/                  # 销售地图图标
 ├── src/
-│   ├── api/                   # API 请求模块（14个）
+│   ├── api/                   # API 请求模块（16个）
 │   │   ├── request.js         # Axios 封装（拦截器、Token）
 │   │   ├── auth.js            # 认证接口
 │   │   ├── user.js            # 用户管理
@@ -65,9 +66,12 @@ mmt-web/
 │   │   ├── message.js         # 留言管理
 │   │   ├── log.js             # 日志查询
 │   │   ├── announcement.js    # 公告管理
-│   │   └── ai.js              # AI 设置
+│   │   ├── ai.js              # AI 设置
+│   │   ├── finance.js         # 财务管理
+│   │   └── cos.js             # COS存储
 │   ├── components/            # 公共组件
 │   │   ├── Layout/            # 主布局组件
+│   │   ├── CosUpload.vue      # COS上传组件
 │   │   └── ...                # 其他公共组件
 │   ├── directives/            # 自定义指令
 │   │   └── permission.js      # v-permission 权限指令
@@ -89,6 +93,9 @@ mmt-web/
 │   │   ├── sales/             # 销售管理
 │   │   │   ├── company/       # 企业管理
 │   │   │   └── map/           # 销售地图
+│   │   ├── finance/            # 财务管理
+│   │   │   ├── income-expense/ # 收支明细
+│   │   │   └── reimbursement/  # 报销管理
 │   │   └── system/            # 系统管理
 │   │       ├── user/          # 用户管理
 │   │       ├── role/          # 角色管理
@@ -97,6 +104,7 @@ mmt-web/
 │   │       ├── email/         # 邮件设置
 │   │       ├── ai-setting/    # AI 设置
 │   │       ├── map-setting/   # 地图设置
+│   │       ├── storage/        # 储存设置(COS)
 │   │       └── log/           # 日志管理
 │   ├── App.vue                # 根组件
 │   └── main.js                # 应用入口
@@ -122,7 +130,10 @@ mmt-web/
 | 系统管理 | 邮件设置 | SMTP 配置、邮件模板管理 |
 | 系统管理 | AI 设置 | AI 提示词管理、API 配置 |
 | 系统管理 | 地图设置 | 天地图 Token 配置 |
+| 系统管理 | 储存设置 | 腾讯云 COS 配置、文件管理 |
 | 系统管理 | 日志管理 | 登录日志、操作日志 |
+| 财务管理 | 收支明细 | 支出/收入记录、批量报销、凭证上传 |
+| 财务管理 | 报销管理 | 报销单 CRUD、确认打款、报销单打印 |
 | 个人中心 | 个人资料 | 修改个人信息和密码 |
 
 ## 权限控制
