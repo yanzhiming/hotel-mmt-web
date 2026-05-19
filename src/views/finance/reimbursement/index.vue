@@ -533,7 +533,8 @@ const buildFullHtml = async () => {
   let html = receiptRenderBox.value.innerHTML
   render(null, receiptRenderBox.value)
 
-  const baseUrl = window.location.origin
+  const apiBase = import.meta.env.VITE_API_BASE_URL || ''
+  const baseUrl = apiBase.startsWith('http') ? new URL(apiBase).origin : window.location.origin
 
   for (const sheet of voucherSheets.value) {
     const fullImages = sheet.images.map(img => ({

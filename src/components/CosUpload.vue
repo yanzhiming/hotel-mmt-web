@@ -144,7 +144,8 @@ const customUpload = async (options) => {
       })
     })
 
-    const proxyUrl = window.location.origin + '/api/cos/proxy/' + key
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+    const proxyUrl = apiBase + '/cos/proxy/' + key
 
     uploading.value = false
     progressStatus.value = 'success'
