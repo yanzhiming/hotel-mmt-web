@@ -557,13 +557,22 @@ const buildReceiptOnlyHtml = async () => {
   return html
 }
 
+const collectAllStyles = () => {
+  const parts = []
+  document.querySelectorAll('style').forEach(s => {
+    parts.push(s.outerHTML)
+  })
+  document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
+    parts.push(`<link rel="stylesheet" href="${link.href}">`)
+  })
+  return parts.join('\n')
+}
+
 const renderReceiptToIframe = async () => {
   const receiptHtml = await buildReceiptOnlyHtml()
   if (!receiptHtml) return
 
-  const allStyles = Array.from(document.querySelectorAll('style'))
-    .map(s => s.outerHTML)
-    .join('\n')
+  const allStyles = collectAllStyles()
 
   const fullHtml = `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><title>费用报销单</title>
@@ -600,9 +609,7 @@ const handlePrintReceipt = async () => {
   const fullHtml = await buildFullHtml()
   if (!fullHtml) return
 
-  const allStyles = Array.from(document.querySelectorAll('style'))
-    .map(s => s.outerHTML)
-    .join('\n')
+  const allStyles = collectAllStyles()
 
   const combinedHtml = `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><title>费用报销单</title>

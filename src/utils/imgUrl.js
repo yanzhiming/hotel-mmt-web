@@ -1,7 +1,7 @@
 export function getApiOrigin() {
   const apiBase = import.meta.env.VITE_API_BASE_URL || ''
-  if (apiBase && apiBase.startsWith('http')) {
-    return new URL(apiBase).origin
+  if (apiBase && (apiBase.startsWith('http') || apiBase.startsWith('//'))) {
+    return new URL(apiBase, window.location.origin).origin
   }
   return window.location.origin
 }
