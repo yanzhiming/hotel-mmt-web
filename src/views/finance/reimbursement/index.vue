@@ -628,17 +628,7 @@ const handlePrintReceipt = async () => {
 ${allStyles}
 <style>@page { size: A4 portrait; margin: 0; }</style>
 </head><body style="margin:0;padding:0;">
-<p id="debug-info" style="position:fixed;top:0;left:0;background:#fff;border:1px solid red;padding:4px;z-index:9999;font-size:11px;font-family:monospace;">DEBUG: window.origin=${window.location.origin}</p>
 ${fullHtml}
-<script>
-  var imgs = document.querySelectorAll('img');
-  var debug = document.getElementById('debug-info');
-  imgs.forEach(function(img, i) {
-    debug.innerHTML += '<br>img[' + i + '] src=' + img.getAttribute('src') + ' nat=' + img.naturalWidth + 'x' + img.naturalHeight;
-    img.onerror = function() { debug.innerHTML += '<br>img[' + i + '] ERROR loading'; };
-    img.onload = function() { debug.innerHTML += '<br>img[' + i + '] LOADED ok'; };
-  });
-<\/script>
 </body></html>`
   const win = window.open('', '_blank', 'width=900,height=700')
   if (win) {
