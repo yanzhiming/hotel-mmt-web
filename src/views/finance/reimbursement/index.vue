@@ -234,7 +234,7 @@ import { Search, Refresh, Plus, Delete, PictureFilled } from '@element-plus/icon
 import ReimbursementReceipt from './components/ReimbursementReceipt.vue'
 import VoucherSheet from './components/VoucherSheet.vue'
 import VoucherSheetStatic from './components/VoucherSheetStatic.vue'
-import { getImgUrl } from '@/utils/imgUrl'
+import { getImgUrl, getApiOrigin } from '@/utils/imgUrl'
 import {
   getReimbursementList, getReimbursementDetail, createReimbursement,
   updateReimbursement, deleteReimbursement, confirmPayment,
@@ -548,6 +548,13 @@ const buildFullHtml = async () => {
     html += receiptRenderBox.value.innerHTML
     render(null, receiptRenderBox.value)
   }
+
+  const apiOrigin = getApiOrigin()
+  html = html.replace(
+    /<img\s+[^>]*src\s*=\s*"(\/api\/[^"]+)"/g,
+    (match, path) => match.replace(path, apiOrigin + path)
+  )
+
   return html
 }
 
