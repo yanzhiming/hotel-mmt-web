@@ -191,7 +191,7 @@
     </el-dialog>
 
     <!-- 报销单预览弹窗 -->
-    <el-dialog title="生成报销单" v-model="receiptVisible" width="980px" align-center destroy-on-close @opened="onReceiptDialogOpened">
+    <el-dialog title="生成报销单" v-model="receiptVisible" width="980px" align-center destroy-on-close @opened="onReceiptDialogOpened" class="receipt-dialog">
       <div ref="receiptRenderBox" v-show="false"></div>
       <el-tabs v-model="previewTab" type="border-card">
         <el-tab-pane label="费用报销单" name="receipt">
@@ -624,7 +624,7 @@ const handlePrintReceipt = async () => {
   const allStyles = collectAllStyles()
 
   const combinedHtml = `<!DOCTYPE html>
-<html><head><meta charset="UTF-8"><title>费用报销单</title>
+<html><head><meta charset="UTF-8"><title>MMT - 财务工具</title>
 ${allStyles}
 <style>@page { size: A4 portrait; margin: 0; }</style>
 </head><body style="margin:0;padding:0;">
@@ -749,5 +749,20 @@ onMounted(() => {
   max-height: 60vh;
   overflow-y: auto;
   padding-right: 4px;
+}
+
+@media (max-width: 768px) {
+  .receipt-dialog :deep(.el-dialog) {
+    width: 96% !important;
+    max-width: 98vw;
+  }
+
+  .receipt-iframe {
+    height: 420px;
+  }
+
+  .voucher-editor-scroll {
+    max-height: 50vh;
+  }
 }
 </style>

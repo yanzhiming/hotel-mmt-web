@@ -18,36 +18,42 @@
     </div>
 
     <el-card shadow="never" class="search-form">
-      <el-form :model="queryParams" inline>
-        <el-form-item label="状态">
-          <el-select v-model="queryParams.status" clearable placeholder="全部" @change="handleSearch" style="width: 130px">
+      <div class="search-toggle-bar">
+        <el-button size="small" text @click="searchExpanded = !searchExpanded">
+          <el-icon><component :is="searchExpanded ? 'ArrowUp' : 'ArrowDown'" /></el-icon>
+          {{ searchExpanded ? '收起筛选' : '展开筛选' }}
+        </el-button>
+      </div>
+      <el-form :model="queryParams" inline class="search-form-inner" :class="{ 'search-collapsed': !searchExpanded }">
+        <el-form-item label="状态" class="search-item-half">
+          <el-select v-model="queryParams.status" clearable placeholder="全部" @change="handleSearch" style="width: 100%">
             <el-option label="全部" value="all" />
             <el-option label="未报销" value="pending" />
             <el-option label="报销中" value="reimbursing" />
             <el-option label="已打款" value="paid" />
           </el-select>
         </el-form-item>
-        <el-form-item label="收支类型">
-          <el-select v-model="queryParams.type" clearable placeholder="全部" @change="handleSearch" style="width: 130px">
+        <el-form-item label="收支类型" class="search-item-half">
+          <el-select v-model="queryParams.type" clearable placeholder="全部" @change="handleSearch" style="width: 100%">
             <el-option label="全部" value="all" />
             <el-option label="因公支出" value="expense" />
             <el-option label="报销收入" value="income" />
           </el-select>
         </el-form-item>
-        <el-form-item label="消费分类">
-          <el-select v-model="queryParams.category" clearable placeholder="全部" @change="handleSearch" style="width: 130px">
+        <el-form-item label="消费分类" class="search-item-half">
+          <el-select v-model="queryParams.category" clearable placeholder="全部" @change="handleSearch" style="width: 100%">
             <el-option label="全部" value="all" />
             <el-option v-for="c in categories" :key="c" :label="c" :value="c" />
           </el-select>
         </el-form-item>
-        <el-form-item label="项目名称">
+        <el-form-item label="项目名称" class="search-item-half">
           <el-input v-model="queryParams.projectName" placeholder="输入项目名称" clearable
-            @keyup.enter="handleSearch" style="width: 180px;" />
+            @keyup.enter="handleSearch" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="日期范围">
+        <el-form-item label="日期范围" class="search-item-full">
           <el-date-picker v-model="dateRange" type="daterange" range-separator="至"
             start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD"
-            @change="handleDateChange" />
+            @change="handleDateChange" style="width: 100%" />
         </el-form-item>
         <el-form-item>
           <el-input v-model="queryParams.keyword" placeholder="搜索项目/备注/分类" clearable
@@ -173,7 +179,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, PictureFilled } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, PictureFilled, ArrowDown, ArrowUp } from '@element-plus/icons-vue'
 import CosUpload from '@/components/CosUpload.vue'
 import {
   getIncomeExpenseList, getIncomeExpenseStats, getAllCategories,
@@ -190,6 +196,7 @@ const total = ref(0)
 const loading = ref(false)
 const dateRange = ref([])
 const tableRef = ref(null)
+const searchExpanded = ref(false)
 
 const queryParams = reactive({
   page: 1,
@@ -472,6 +479,11 @@ onMounted(() => {
   margin-bottom: 16px;
 }
 
+.search-toggle-bar {
+  display: none;
+  margin-bottom: 8px;
+}
+
 .table-header {
   display: flex;
   justify-content: space-between;
@@ -527,5 +539,54 @@ onMounted(() => {
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+}
+
+@media (max-width: 768px) {
+  .stats-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .search-toggle-bar {
+    display: block;
+  }
+
+  .search-form-inner.search-collapsed {
+    display: none;
+  }
+
+  .search-form-inner {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .search-item-half {
+    width: 50%;
+    margin-right: 0 !important;
+    padding-right: 6px;
+    box-sizing: border-box;
+  }
+
+  .search-item-half :deep(.el-form-item__content) {
+    width: 100%;
+  }
+
+  .search-item-full {
+    width: 100%;
+    margin-right: 0 !important;
+  }
+
+  .search-item-full :deep(.el-form-item__content) {
+    width: 100%;
+  }
+
+  .table-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .stat-value {
+    font-size: 22px;
+  }
 }
 </style>
