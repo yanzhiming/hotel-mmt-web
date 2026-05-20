@@ -37,7 +37,7 @@ function convertMenusToRoutes(menus) {
       route.path = menu.path.startsWith('/') ? menu.path : `/${menu.path}`
       route.name = `dir_${menu.id}`
       route.component = Layout
-      route.meta = { title: menu.name, icon: menu.icon }
+      route.meta = { title: menu.name, icon: menu.icon, hidden: menu.visible === 0 }
       route.redirect = 'noRedirect'
 
       if (menu.children && menu.children.length > 0) {
@@ -45,15 +45,16 @@ function convertMenusToRoutes(menus) {
       }
     } else if (menu.type === 'menu') {
       // 顶级菜单（没有目录包裹）
+      const isHidden = menu.visible === 0
       route.path = menu.path.startsWith('/') ? menu.path : `/${menu.path}`
       route.component = Layout
       route.name = `layout_${menu.id}`
-      route.meta = { title: menu.name, icon: menu.icon }
+      route.meta = { title: menu.name, icon: menu.icon, hidden: isHidden }
       route.children = [{
         path: '',
         name: `menu_${menu.id}`,
         component: resolveComponent(menu.component),
-        meta: { title: menu.name, icon: menu.icon }
+        meta: { title: menu.name, icon: menu.icon, hidden: isHidden }
       }]
     }
 
@@ -82,7 +83,8 @@ function convertChildRoutes(menus, parentPath = '') {
       meta: {
         title: menu.name,
         icon: menu.icon,
-        permission: menu.permission_key
+        permission: menu.permission_key,
+        hidden: menu.visible === 0
       }
     }
 

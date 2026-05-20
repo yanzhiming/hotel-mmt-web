@@ -27,6 +27,7 @@
       </el-container>
     </el-container>
   </el-watermark>
+  <AlertPopup />
 </template>
 
 <script setup>
@@ -34,6 +35,7 @@ import { ref, onMounted, onUnmounted, watch, reactive, computed, provide } from 
 import { useRoute } from 'vue-router'
 import Sidebar from './Sidebar.vue'
 import Header from './Header.vue'
+import AlertPopup from '@/components/AlertPopup.vue'
 import { useUserStore } from '@/store/user'
 
 const font = reactive({

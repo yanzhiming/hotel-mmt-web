@@ -39,14 +39,29 @@
             <el-tag size="small" :type="reimbStatusType(row.status)">{{ reimbStatusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="260" fixed="right">
+        <el-table-column label="操作" :width="actionColumnWidth" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-            <el-button link type="primary" @click="handleViewDetail(row)">详情</el-button>
-            <el-button link type="success" v-if="row.status !== 'paid'" @click="handleConfirmPayment(row)">
-              确认打款
-            </el-button>
-            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+            <div class="action-buttons-pc">
+              <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
+              <el-button link type="primary" @click="handleViewDetail(row)">详情</el-button>
+              <el-button link type="success" v-if="row.status !== 'paid'" @click="handleConfirmPayment(row)">
+                确认打款
+              </el-button>
+              <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+            </div>
+            <el-dropdown class="action-dropdown-mb" trigger="click">
+              <el-button link type="primary" size="small">
+                <el-icon :size="18"><MoreFilled /></el-icon>
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item @click="handleEdit(row)">编辑</el-dropdown-item>
+                  <el-dropdown-item @click="handleViewDetail(row)">详情</el-dropdown-item>
+                  <el-dropdown-item v-if="row.status !== 'paid'" @click="handleConfirmPayment(row)">确认打款</el-dropdown-item>
+                  <el-dropdown-item @click="handleDelete(row)">删除</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
           </template>
         </el-table-column>
       </el-table>
@@ -228,9 +243,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick, h, render } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, h, render } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Delete, PictureFilled } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, Delete, PictureFilled, MoreFilled } from '@element-plus/icons-vue'
 import ReimbursementReceipt from './components/ReimbursementReceipt.vue'
 import VoucherSheet from './components/VoucherSheet.vue'
 import VoucherSheetStatic from './components/VoucherSheetStatic.vue'
@@ -245,6 +260,10 @@ const tableData = ref([])
 const total = ref(0)
 const loading = ref(false)
 const queryParams = reactive({ page: 1, pageSize: 10, status: 'all' })
+
+const isMobile = ref(false)
+const onResize = () => { isMobile.value = window.innerWidth <= 768 }
+const actionColumnWidth = computed(() => isMobile.value ? 60 : 260)
 
 const reimbStatusType = (status) => {
   const map = { draft: 'info', submitted: '', auditing: 'warning', rejected: 'danger', paid: 'success' }
@@ -667,7 +686,13 @@ const handleDelete = async (row) => {
 }
 
 onMounted(() => {
+  onResize()
+  window.addEventListener('resize', onResize)
   getList()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', onResize)
 })
 </script>
 
@@ -719,6 +744,16 @@ onMounted(() => {
   margin-top: 16px;
 }
 
+.action-buttons-pc {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.action-dropdown-mb {
+  display: none;
+}
+
 .receipt-iframe {
   width: 100%;
   height: 600px;
@@ -759,6 +794,14 @@ onMounted(() => {
 
   .receipt-iframe {
     height: 420px;
+  }
+
+  .action-buttons-pc {
+    display: none;
+  }
+
+  .action-dropdown-mb {
+    display: inline-flex;
   }
 
   .voucher-editor-scroll {

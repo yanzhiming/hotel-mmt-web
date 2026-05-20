@@ -12,6 +12,7 @@
       </el-breadcrumb>
     </div>
     <div class="header-right">
+      <NotificationBell />
       <el-dropdown trigger="click" @command="handleCommand">
         <span class="user-info">
           <span class="username">{{ userStore.userInfo.nickname || userStore.userInfo.username || 'Admin' }}</span>
@@ -34,6 +35,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { ElMessageBox } from 'element-plus'
 import { resetRouter } from '@/router'
+import NotificationBell from '@/components/NotificationBell.vue'
 
 defineProps({
   collapse: Boolean
