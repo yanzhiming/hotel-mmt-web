@@ -234,6 +234,7 @@ import { Search, Refresh, Plus, Delete, PictureFilled } from '@element-plus/icon
 import ReimbursementReceipt from './components/ReimbursementReceipt.vue'
 import VoucherSheet from './components/VoucherSheet.vue'
 import VoucherSheetStatic from './components/VoucherSheetStatic.vue'
+import { getImgUrl } from '@/utils/imgUrl'
 import {
   getReimbursementList, getReimbursementDetail, createReimbursement,
   updateReimbursement, deleteReimbursement, confirmPayment,
@@ -534,8 +535,12 @@ const buildFullHtml = async () => {
   render(null, receiptRenderBox.value)
 
   for (const sheet of voucherSheets.value) {
+    const resolvedImages = sheet.images.map(img => ({
+      ...img,
+      src: getImgUrl(img.src)
+    }))
     const svnode = h(VoucherSheetStatic, {
-      images: sheet.images,
+      images: resolvedImages,
       totalAmount: voucherTotalAmount.value
     })
     render(svnode, receiptRenderBox.value)

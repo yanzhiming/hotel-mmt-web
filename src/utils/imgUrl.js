@@ -8,7 +8,7 @@ export function getApiOrigin() {
 
 export function getImgUrl(url) {
   if (!url) return ''
-  if (url.startsWith('http') || url.startsWith('data:')) return url
+  if (url.startsWith('http') || url.startsWith('//') || url.startsWith('data:')) return url
   if (url.startsWith('/api/')) return getApiOrigin() + url
   return url
 }
