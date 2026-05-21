@@ -66,17 +66,7 @@
         </el-table-column>
       </el-table>
 
-      <div class="pagination-wrap">
-        <el-pagination
-          v-model:current-page="queryParams.page"
-          v-model:page-size="queryParams.pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="total"
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="getList"
-          @current-change="getList"
-        />
-      </div>
+      <Pagination v-model:page="queryParams.page" v-model:pageSize="queryParams.pageSize" :total="total" @change="getList" />
     </el-card>
 
     <!-- 新建/编辑弹窗 -->
@@ -244,6 +234,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, h, render } from 'vue'
+import Pagination from '@/components/Pagination.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, Delete, PictureFilled, MoreFilled } from '@element-plus/icons-vue'
 import ReimbursementReceipt from './components/ReimbursementReceipt.vue'
@@ -736,12 +727,6 @@ onUnmounted(() => {
   font-size: 18px;
   font-weight: 700;
   color: #e6a23c;
-}
-
-.pagination-wrap {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
 }
 
 .action-buttons-pc {

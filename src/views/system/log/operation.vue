@@ -112,17 +112,7 @@
         </el-table-column>
       </el-table>
 
-      <div class="pagination-wrap">
-        <el-pagination
-          v-model:current-page="queryParams.page"
-          v-model:page-size="queryParams.pageSize"
-          :page-sizes="[10, 20, 50, 100]"
-          :total="total"
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="getList"
-          @current-change="getList"
-        />
-      </div>
+      <Pagination v-model:page="queryParams.page" v-model:pageSize="queryParams.pageSize" :total="total" @change="getList" />
     </el-card>
 
     <!-- 详情对话框 -->
@@ -172,6 +162,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import Pagination from '@/components/Pagination.vue'
 import { getOperationLogs } from '@/api/log'
 import { ElMessage } from 'element-plus'
 
@@ -406,14 +397,6 @@ onMounted(() => getList())
   
   :deep(.el-table .cell) {
     padding: 0 4px;
-  }
-  
-  .pagination-wrap {
-    justify-content: center;
-  }
-  
-  :deep(.el-pagination) {
-    flex-wrap: wrap;
   }
   
   :deep(.el-dialog) {

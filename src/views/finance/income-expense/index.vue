@@ -145,17 +145,7 @@
         </el-table-column>
       </el-table>
 
-      <div class="pagination-wrap">
-        <el-pagination
-          v-model:current-page="queryParams.page"
-          v-model:page-size="queryParams.pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="total"
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="getList"
-          @current-change="getList"
-        />
-      </div>
+      <Pagination v-model:page="queryParams.page" v-model:pageSize="queryParams.pageSize" :total="total" @change="getList" />
     </el-card>
 
     <el-dialog :title="dialogTitle" v-model="dialogVisible" width="560px" align-center destroy-on-close @opened="onDialogOpened">
@@ -198,6 +188,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import Pagination from '@/components/Pagination.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, PictureFilled, ArrowDown, ArrowUp, MoreFilled } from '@element-plus/icons-vue'
 import CosUpload from '@/components/CosUpload.vue'
@@ -619,12 +610,6 @@ onUnmounted(() => {
 
 .action-dropdown-mb {
   display: none;
-}
-
-.pagination-wrap {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
 }
 
 @media (max-width: 768px) {

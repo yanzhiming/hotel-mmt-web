@@ -14,11 +14,29 @@
           <el-tab-pane label="已读消息" name="read" />
         </el-tabs>
         <div class="header-actions">
-          <el-button type="primary" size="small" v-permission="'operation:notification:send'" @click="showSendDialog = true">
+          <el-button type="primary" size="small" v-permission="'operation:notification:send'" @click="showSendDialog = true" class="btn-action">
             <el-icon><Plus /></el-icon> 发布通知
           </el-button>
-          <el-button text size="small" type="primary" @click="handleMarkAll">全部标为已读</el-button>
-          <el-button text size="small" type="danger" @click="handleClearAll">清空所有消息</el-button>
+          <el-button text size="small" type="primary" @click="handleMarkAll" class="btn-action">全部标为已读</el-button>
+          <el-button text size="small" type="danger" @click="handleClearAll" class="btn-action">清空所有消息</el-button>
+          <el-dropdown trigger="click" class="btn-dropdown" @command="handleDropdownCommand">
+            <el-button text size="small" type="primary">
+              <el-icon><MoreFilled /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="send" v-permission="'operation:notification:send'">
+                  <el-icon><Plus /></el-icon> 发布通知
+                </el-dropdown-item>
+                <el-dropdown-item command="markAll">
+                  <el-icon><Select /></el-icon> 全部标为已读
+                </el-dropdown-item>
+                <el-dropdown-item command="clearAll" divided>
+                  <el-icon><Delete /></el-icon> 清空所有消息
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
       </div>
     </el-card>
@@ -53,17 +71,7 @@
       </div>
       <el-empty v-else description="暂无消息" />
 
-      <div class="pagination-wrap" v-if="total > 0">
-        <el-pagination
-          v-model:current-page="queryParams.page"
-          v-model:page-size="queryParams.pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="total"
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="fetchList"
-          @current-change="fetchList"
-        />
-      </div>
+      <Pagination v-if="total > 0" v-model:page="queryParams.page" v-model:pageSize="queryParams.pageSize" :total="total" @change="fetchList" />
     </el-card>
 
     <el-dialog v-model="showSendDialog" title="发布通知" width="520px" align-center destroy-on-close>
@@ -128,9 +136,10 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import Pagination from '@/components/Pagination.vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, MoreFilled, Select, Delete } from '@element-plus/icons-vue'
 import {
   getNotificationList, getUnreadCount, markRead,
   markAllRead, deleteNotification, removeAllNotifications,
@@ -288,6 +297,16 @@ const handleClearAll = async () => {
   } catch { /* ignore */ }
 }
 
+const handleDropdownCommand = (command) => {
+  if (command === 'send') {
+    showSendDialog.value = true
+  } else if (command === 'markAll') {
+    handleMarkAll()
+  } else if (command === 'clearAll') {
+    handleClearAll()
+  }
+}
+
 const handleSend = async () => {
   if (!sendForm.title.trim()) {
     ElMessage.warning('请输入消息标题')
@@ -334,9 +353,10 @@ onMounted(() => {
 
 <style scoped>
 .page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
 }
 
 .page-header :deep(.el-tabs__header) {
@@ -351,8 +371,12 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   align-items: center;
-  padding-top: 12px;
   flex-shrink: 0;
+  justify-self: end;
+}
+
+.btn-dropdown {
+  display: none;
 }
 
 .list-card {
@@ -426,10 +450,8 @@ onMounted(() => {
   padding-top: 2px;
 }
 
-.pagination-wrap {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
+.btn-dropdown {
+  display: none;
 }
 
 .detail-content {
@@ -466,18 +488,17 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
+  .btn-action {
+    display: none !important;
+  }
+
+  .btn-dropdown {
+    display: inline-flex;
+  }
+
   .detail-dialog :deep(.el-dialog) {
     width: 90vw !important;
     max-width: 400px;
-  }
-
-  .page-header {
-    flex-direction: column;
-  }
-
-  .header-actions {
-    padding-top: 0;
-    padding-bottom: 8px;
   }
 
   .msg-actions {

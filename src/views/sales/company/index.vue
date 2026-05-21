@@ -71,17 +71,7 @@
         </el-table-column>
       </el-table>
 
-      <div class="pagination-wrap">
-        <el-pagination
-          v-model:current-page="queryParams.page"
-          v-model:page-size="queryParams.pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="total"
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="getList"
-          @current-change="getList"
-        />
-      </div>
+      <Pagination v-model:page="queryParams.page" v-model:pageSize="queryParams.pageSize" :total="total" @change="getList" />
     </el-card>
 
     <!-- 新增/编辑对话框 -->
@@ -242,6 +232,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, unref } from 'vue'
+import Pagination from '@/components/Pagination.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { CircleCheck, RefreshLeft, Plus } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
@@ -671,11 +662,6 @@ onMounted(async () => {
 
 .toolbar {
   margin-bottom: 20px;
-}
-
-.pagination-wrap {
-  margin-top: 20px;
-  text-align: right;
 }
 
 .hotel-dialog-header {

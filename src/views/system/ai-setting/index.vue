@@ -115,8 +115,9 @@
                 v-model:current-page="pagination.page"
                 v-model:page-size="pagination.limit"
                 :page-sizes="[10, 20, 50, 100]"
-                layout="total, sizes, prev, pager, next, jumper"
                 :total="pagination.total"
+                :small="true"
+                layout="total, sizes, prev, pager, next"
                 @size-change="handleSizeChange"
                 @current-change="handleCurrentChange"
               />
@@ -438,6 +439,18 @@ onMounted(() => {
   margin-top: 20px;
   display: flex;
   justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .pagination-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pagination-container :deep(.el-pagination) {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }
 
 .dialog-footer {
