@@ -31,3 +31,11 @@ export function bindHotelUsers(id, userIds) {
 export function unbindHotelUser(hotelId, userId) {
   return request.delete(`/hotel/${hotelId}/unbind-user/${userId}`)
 }
+
+export function getHotelRegions(id) {
+  return request.get(`/hotel/${id}/regions`)
+}
+
+export function saveHotelRegions(id, data) {
+  return request.put(`/hotel/${id}/regions`, { data })
+}

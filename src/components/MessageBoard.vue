@@ -286,48 +286,25 @@ const userStore = useUserStore()
 // 检查是否是管理员
 const isAdmin = computed(() => {
   try {
-    // 打印调试信息
-    console.log('User store:', userStore)
-    console.log('User store userInfo:', userStore.userInfo)
-    console.log('User store roles:', userStore.roles)
-    console.log('User store permissions:', userStore.permissions)
-    
-    // 检查用户信息是否存在
     if (!userStore.userInfo || Object.keys(userStore.userInfo).length === 0) {
-      console.log('User info is empty')
       return false
     }
-    
-    // 检查角色信息
+
     if (userStore.roles && userStore.roles.length > 0) {
-      console.log('Roles is array:', userStore.roles.length)
-      userStore.roles.forEach((role, index) => {
-        console.log(`Role ${index}:`, role)
-      })
-      
-      const result = userStore.roles.some(role => {
-        // 检查不同格式的角色键
+      return userStore.roles.some(role => {
         const roleKey = role.roleKey || role.key || role.role_key || role.name
-        console.log('Checking role key:', roleKey)
         return roleKey === 'admin' || roleKey === 'normal_admin' ||
                roleKey === '超级管理员' || roleKey === '普通管理员'
       })
-      console.log('Admin check result (roles array):', result)
-      return result
     }
-    
-    // 检查权限信息
+
     if (userStore.permissions && userStore.permissions.length > 0) {
-      console.log('Checking permissions:', userStore.permissions)
-      const result = userStore.permissions.some(perm => {
+      return userStore.permissions.some(perm => {
         return perm === 'admin' || perm === 'normal_admin' ||
                perm.includes('admin') || perm.includes('normal_admin')
       })
-      console.log('Admin check result (permissions):', result)
-      return result
     }
-    
-    console.log('No admin role found in any format')
+
     return false
   } catch (error) {
     console.error('Error in isAdmin:', error)

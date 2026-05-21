@@ -46,7 +46,6 @@ const constantRoutes = [
     ]
   }
 ]
-
 const router = createRouter({
   history: createWebHistory(),
   routes: constantRoutes
@@ -87,17 +86,12 @@ router.beforeEach(async (to, from, next) => {
       const permissionStore = usePermissionStore()
       const dynamicRoutes = permissionStore.addedRoutes
 
-      // 移除临时通配符路由
-      if (router.hasRoute('TempNotFound')) {
-        router.removeRoute('TempNotFound')
-      }
-
       dynamicRoutes.forEach(route => {
         router.addRoute(route)
       })
 
       hasAddedRoutes = true
-      next({ ...to, replace: true })
+      next({ path: to.path, query: to.query, params: to.params, replace: true })
     } catch (error) {
       console.error('Get user info failed:', error)
       const userStore = useUserStore()

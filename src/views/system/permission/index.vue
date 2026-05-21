@@ -34,7 +34,7 @@
         <el-table-column prop="sort" label="排序" width="70" align="center" />
         <el-table-column label="可见" width="70" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.visible === 1 ? '' : 'info'" size="small">{{ row.visible === 1 ? '是' : '否' }}</el-tag>
+            <el-tag :type="row.visible === 1 ? 'success' : 'info'" size="small">{{ row.visible === 1 ? '是' : '否' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="70" align="center">

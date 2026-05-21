@@ -263,7 +263,7 @@ const getModuleTagType = (module) => {
     message: 'info',
     announcement: 'warning',
     setting: 'danger',
-    company: '',
+    company: 'info',
     auth: 'primary',
     log: 'info'
   }
@@ -286,7 +286,7 @@ const getMethodTagType = (method) => {
     DELETE: 'danger',
     PATCH: 'primary'
   }
-  return typeMap[method] || ''
+  return typeMap[method] || 'info'
 }
 
 const handleDateChange = (dates) => {

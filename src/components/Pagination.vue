@@ -5,7 +5,7 @@
       v-model:page-size="pageSizeModel"
       :page-sizes="[10, 20, 50]"
       :total="total"
-      :small="true"
+      :size="'small'"
       layout="total, sizes, prev, pager, next"
       @size-change="$emit('change')"
       @current-change="$emit('change')"

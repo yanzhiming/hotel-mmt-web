@@ -8,7 +8,7 @@
         class="layout-aside"
         :class="{ 'drawer-open': isMobile && drawerVisible }"
       >
-        <div class="logo-wrap">
+        <div class="logo-wrap" @click="router.push('/')" title="返回首页">
           <img src="/logo.webp" alt="酒店经理管理工具" class="logo-img" />
         </div>
         <Sidebar :collapse="isCollapse" @menu-select="handleMenuSelect" />
@@ -32,7 +32,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, watch, reactive, computed, provide } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Sidebar from './Sidebar.vue'
 import Header from './Header.vue'
 import AlertPopup from '@/components/AlertPopup.vue'
@@ -50,6 +50,7 @@ const watermarkContent = computed(() => {
   return nickname ? `${nickname} (${username})` : username
 })
 
+const router = useRouter()
 const route = useRoute()
 // 从本地存储读取状态，如果没有则默认为false
 const isCollapse = ref(JSON.parse(localStorage.getItem('sidebarCollapse') || 'false'))
@@ -139,6 +140,7 @@ onUnmounted(() => {
   color: #fff;
   white-space: nowrap;
   overflow: hidden;
+  cursor: pointer;
 }
 .logo-img {
   width: 60px;

@@ -116,7 +116,7 @@
                 v-model:page-size="pagination.limit"
                 :page-sizes="[10, 20, 50, 100]"
                 :total="pagination.total"
-                :small="true"
+                size="small"
                 layout="total, sizes, prev, pager, next"
                 @size-change="handleSizeChange"
                 @current-change="handleCurrentChange"

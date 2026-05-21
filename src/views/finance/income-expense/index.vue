@@ -148,7 +148,7 @@
       <Pagination v-model:page="queryParams.page" v-model:pageSize="queryParams.pageSize" :total="total" @change="getList" />
     </el-card>
 
-    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="560px" align-center destroy-on-close @opened="onDialogOpened">
+    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="560px" align-center destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="100px">
         <el-form-item label="金额" prop="amount">
           <el-input-number v-model="form.amount" :min="0.01" :precision="2"

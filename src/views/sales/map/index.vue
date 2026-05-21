@@ -17,11 +17,23 @@
         <template v-if="tiandituToken">
           <!-- 酒店选择器 - 悬浮在地图上方 -->
           <div class="hotel-selector-float">
-            <span class="hotel-selector-label">选择酒店：</span>
-            <el-select v-model="selectedHotelId" filterable placeholder="请选择" size="small" :style="{ width: '160px' }"
-              @change="onHotelChange">
-              <el-option v-for="h in hotels" :key="h.id" :label="h.hotel_name || h.name || '未知酒店'" :value="h.id" />
-            </el-select>
+            <div class="hotel-selector-row">
+              <span class="hotel-selector-label">选择酒店：</span>
+              <el-select v-model="selectedHotelId" filterable placeholder="请选择" size="small" class="selector-fixed"
+                @change="onHotelChange">
+                <el-option v-for="h in hotels" :key="h.id" :label="h.hotel_name || h.name || '未知酒店'" :value="h.id" />
+              </el-select>
+              <el-checkbox v-model="showHotelRange" size="small" style="margin-left:4px">酒店范围</el-checkbox>
+            </div>
+            <div class="hotel-selector-row">
+              <span class="hotel-selector-label" title="筛选用户标记区域">区域标记：</span>
+              <el-select v-model="regionFilterCategory" size="small" placeholder="全部" class="selector-fixed" clearable
+                @change="onRegionFilterChange">
+                <el-option label="全部" value="" />
+                <el-option v-for="cat in regionCategories" :key="cat" :label="cat" :value="cat" />
+              </el-select>
+              <el-checkbox v-model="showRegions" size="small" style="margin-left:4px" title="显示标记区域">显示筛选</el-checkbox>
+            </div>
           </div>
 
           <!-- 操作按钮 - 悬浮在地图右上角 -->
@@ -39,10 +51,27 @@
               <el-icon><Plus /></el-icon>
               <span class="btn-text">添加</span>
             </el-button>
+            <el-button type="info" size="small" :disabled="!selectedHotelId" @click="openRegionPanel" id="region-btn">
+              <el-icon><MapLocation /></el-icon>
+              <span class="btn-text">区域</span>
+            </el-button>
+          </div>
+
+          <div v-if="drawing" class="draw-status-bar">
+            <span class="draw-status-text">
+              {{ drawMode === 'circle' ? '拖动绘制圆形范围' : '拖动绘制矩形范围' }}
+            </span>
+            <el-button size="small" type="danger" plain @click="cancelDraw">取消绘制</el-button>
           </div>
 
           <tdt-map :center="mapCenter" :zoom="mapZoom"
             @click="handleMapClick" @contextmenu="handleMapRightClick" @init="handleMapInit">
+            <!-- 鼠标绘制工具 -->
+            <tdt-mousetool v-if="mousetoolActive" ref="mousetoolRef"
+              :circle-tool="{ color: '#409EFF', weight: 2, fillColor: '#409EFF', fillOpacity: 0.08, showLabel: true }"
+              :rectangle-tool="{ color: '#409EFF', weight: 2, fillColor: '#409EFF', fillOpacity: 0.08 }"
+              @circle-drawend="onCircleDrawEnd"
+              @rectangle-draw="onRectangleDraw" />
             <!-- 临时标记点 - 用于添加公司时显示 -->
             <tdt-marker v-if="tempMarkerPosition" :position="tempMarkerPosition" :icon="tempMarkerIconConfig" />
             <!-- 酒店标记 -->
@@ -77,43 +106,56 @@
             </template>
 
             <!-- 3公里直径范围圈（半径1.5公里）- 只在选中酒店时显示 -->
-            <tdt-circle v-if="selectedHotelMarker" :center="selectedHotelMarker" :radius="1500" color="#10b981"
+            <template v-if="selectedHotelMarker && showHotelRange">
+            <tdt-circle :center="selectedHotelMarker" :radius="1500" color="#10b981"
               fillColor="#10b981" :opacity="0.6" :fillOpacity="0.02" :weight="2" />
 
             <!-- 5公里直径范围圈（半径2.5公里）- 只在选中酒店时显示 -->
-            <tdt-circle v-if="selectedHotelMarker" :center="selectedHotelMarker" :radius="2500" color="#f59e0b"
+            <tdt-circle :center="selectedHotelMarker" :radius="2500" color="#f59e0b"
               fillColor="#f59e0b" :opacity="0.6" :fillOpacity="0.02" :weight="2" />
 
             <!-- 3公里距离标注虚线 - 只在选中酒店时显示 -->
-            <tdt-polyline v-if="selectedHotelMarker" :path="getDistanceLinePath(1500, selectedHotelMarker)"
+            <tdt-polyline :path="getDistanceLinePath(1500, selectedHotelMarker)"
               color="#10b981" :opacity="0.6" :weight="2" lineStyle="dashed" />
 
             <!-- 5公里距离标注虚线 - 只在选中酒店时显示 -->
-            <tdt-polyline v-if="selectedHotelMarker" :path="getDistanceLinePath(2500, selectedHotelMarker)"
+            <tdt-polyline :path="getDistanceLinePath(2500, selectedHotelMarker)"
               color="#f59e0b" :opacity="0.6" :weight="2" lineStyle="dashed" />
 
             <!-- 10公里直径范围圈（半径5公里）- 只在选中酒店时显示 -->
-            <tdt-circle v-if="selectedHotelMarker" :center="selectedHotelMarker" :radius="5000" color="#ef4444"
+            <tdt-circle :center="selectedHotelMarker" :radius="5000" color="#ef4444"
               fillColor="#ef4444" :opacity="0.6" :fillOpacity="0.02" :weight="2" />
 
             <!-- 10公里距离标注虚线 - 只在选中酒店时显示 -->
-            <tdt-polyline v-if="selectedHotelMarker" :path="getDistanceLinePath(5000, selectedHotelMarker)"
+            <tdt-polyline :path="getDistanceLinePath(5000, selectedHotelMarker)"
               color="#ef4444" :opacity="0.6" :weight="2" lineStyle="dashed" />
+            </template>
+
+            <template v-if="showRegions">
+            <tdt-circle v-for="item in circleRegions" :key="'region-' + item.id"
+              :center="item.data.center" :radius="item.data.radius" :color="item.color"
+              :fillColor="item.color" :opacity="0.7" :fillOpacity="0.08" :weight="2" />
+            <tdt-label v-for="item in circleRegions" :key="'region-label-' + item.id"
+              :position="item.data.center" :text="item.category ? '【' + item.category + '】' + item.name : item.name" :offset="[0, -20]" />
+            <tdt-rectangle v-for="item in rectRegions" :key="'rect-' + item.id"
+              :bounds="item.data.bounds" :color="item.color"
+              :fillColor="item.color" :opacity="0.7" :fillOpacity="0.08" :weight="2" />
+            <tdt-label v-for="item in rectRegions" :key="'rect-label-' + item.id"
+              :position="[(item.data.bounds[0][0] + item.data.bounds[1][0]) / 2, (item.data.bounds[0][1] + item.data.bounds[1][1]) / 2]"
+              :text="item.category ? '【' + item.category + '】' + item.name : item.name" :offset="[0, 0]" />
+            </template>
+
+            <!-- 绘制预览 -->
+            <tdt-circle v-if="drawPreviewCircle" :center="drawPreviewCircle.center"
+              :radius="drawPreviewCircle.radius" :color="newRegionColor"
+              :fillColor="newRegionColor" :opacity="0.7" :fillOpacity="0.08" :weight="2" />
+            <tdt-label v-if="drawPreviewCircle" :position="drawPreviewCircle.center"
+              :text="newRegionName || '新区域'" :offset="[0, -20]" />
+            <tdt-rectangle v-if="drawPreviewRect" :bounds="drawPreviewRect"
+              :color="newRegionColor" :fillColor="newRegionColor" :opacity="0.7" :fillOpacity="0.08" :weight="2" />
 
             <!-- 地图控制按钮 - 右下角（缩放 + 定位） -->
-            <div class="map-control-float">
-              <el-button size="small" circle @click="handleZoomIn" title="放大">
-                <el-icon><Plus /></el-icon>
-              </el-button>
-              <el-button size="small" circle @click="handleZoomOut" title="缩小">
-                <el-icon><Minus /></el-icon>
-              </el-button>
-              <div class="map-control-divider" />
-              <el-button type="warning" size="small" circle @click="handleGeolocate" :loading="geolocating"
-                title="定位到我的位置">
-                <el-icon v-if="!geolocating"><Aim /></el-icon>
-              </el-button>
-            </div>
+            <MapControls :map-instance="mapInstance" @geolocate="onMapGeolocate" />
           </tdt-map>
           <!-- 距离范围图例 -->
           <div class="map-legend">
@@ -496,19 +538,75 @@
         </div>
       </template>
     </el-dialog>
+
+    <!-- 区域标记管理对话框 -->
+    <el-dialog v-model="regionPanelVisible" title="区域标记" :width="isPc ? '560px' : '90vw'" align-center destroy-on-close
+      @close="onRegionPanelClose">
+      <div class="region-panel">
+        <div class="region-draw-bar">
+          <el-radio-group v-model="drawMode" :disabled="drawing" size="small">
+            <el-radio-button value="circle">画圆</el-radio-button>
+            <el-radio-button value="rectangle">画矩形</el-radio-button>
+          </el-radio-group>
+          <el-button v-if="!drawing" type="primary" size="small" @click="startDraw">开始绘制</el-button>
+          <el-button v-else type="warning" size="small" @click="cancelDraw">取消绘制</el-button>
+        </div>
+        <div class="region-new-form" v-if="drawResult">
+          <el-form :inline="true" size="small">
+            <el-form-item label="分类">
+              <el-select v-model="newRegionCategory" filterable allow-create default-first-option
+                placeholder="输入或选择分类" style="width: 130px" size="small">
+                <el-option v-for="cat in regionCategories" :key="cat" :label="cat" :value="cat" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="名称">
+              <el-input v-model="newRegionName" placeholder="输入区域名称" style="width: 130px" />
+            </el-form-item>
+            <el-form-item label="颜色">
+              <el-color-picker v-model="newRegionColor" :predefine="predefineColors" />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="success" size="small" @click="saveDrawResult" :disabled="!newRegionName.trim()">
+                保存区域
+              </el-button>
+              <el-button size="small" @click="discardDrawResult">丢弃</el-button>
+            </el-form-item>
+          </el-form>
+        </div>
+        <div class="region-list-title" v-if="allRegions.length > 0">
+          <span>已保存区域 ({{ allRegions.length }})</span>
+        </div>
+        <div class="region-list" v-if="allRegions.length > 0">
+          <div v-for="item in allRegions" :key="item.id" class="region-list-item">
+            <span class="region-color-dot" :style="{ background: item.color }"></span>
+            <el-tag v-if="item.category" size="small" type="info" class="region-list-category">{{ item.category }}</el-tag>
+            <span class="region-list-name">{{ item.name }}</span>
+            <el-tag size="small" :type="item.type === 'circle' ? 'primary' : 'success'">
+              {{ item.type === 'circle' ? '圆形' : '矩形' }}
+            </el-tag>
+            <el-button link size="small" type="danger" @click="deleteRegion(item.id)">删除</el-button>
+          </div>
+        </div>
+        <el-empty v-else description="暂无区域标记，请绘制" :image-size="60" />
+      </div>
+      <template #footer>
+        <el-button @click="regionPanelVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, inject, nextTick } from 'vue'
+import { ref, watch, computed, onMounted, onBeforeUnmount, inject, nextTick } from 'vue'
 import { ElMessage, ElMessageBox, ElIcon } from 'element-plus'
-import { MapLocation, Edit, Delete, Search, List, Plus, CircleCheck, RefreshLeft, Aim, Minus } from '@element-plus/icons-vue'
+import { MapLocation, Edit, Delete, Search, List, Plus, CircleCheck, RefreshLeft, Aim } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
-import { getAllHotels } from '@/api/hotel'
+import { getAllHotels, getHotelRegions, saveHotelRegions } from '@/api/hotel'
 import { getSetting } from '@/api/setting'
 import { getAllCompanies, createCompany, updateCompany, unbindCompanyHotel } from '@/api/company'
 import MapSearch from '@/components/MapSearch.vue'
 import MapSelect from '@/components/MapSelect.vue'
+import MapControls from '@/components/MapControls.vue'
 
 const userStore = useUserStore()
 
@@ -525,8 +623,48 @@ const searchMarker = ref(null)
 // 酒店选中标记
 const selectedHotelMarker = ref(null)
 
+// 区域标记
+const regionPanelVisible = ref(false)
+const drawMode = ref('circle')
+const drawing = ref(false)
+const drawResult = ref(null)
+const newRegionName = ref('')
+const newRegionColor = ref('#409EFF')
+const predefineColors = ['#409EFF', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899']
+const allRegions = ref([])
+const mousetoolRef = ref(null)
+const mousetoolActive = ref(false)
+const newRegionCategory = ref('')
+const regionFilterCategory = ref('')
+const showRegions = ref(localStorage.getItem('map_show_regions') !== 'false')
+const showHotelRange = ref(localStorage.getItem('map_show_hotel_range') !== 'false')
+
+watch(showRegions, v => localStorage.setItem('map_show_regions', v))
+watch(showHotelRange, v => localStorage.setItem('map_show_hotel_range', v))
+
+const regionCategories = computed(() => {
+  const cats = allRegions.value.map(r => r.category).filter(Boolean)
+  return [...new Set(cats)]
+})
+
+const regionFiltered = computed(() => {
+  if (!regionFilterCategory.value) return allRegions.value
+  return allRegions.value.filter(r => r.category === regionFilterCategory.value)
+})
+
+const circleRegions = computed(() => regionFiltered.value.filter(r => r.type === 'circle' && r.data && Array.isArray(r.data.center) && r.data.center.length === 2))
+const rectRegions = computed(() => regionFiltered.value.filter(r => r.type === 'rectangle' && r.data && Array.isArray(r.data.bounds) && r.data.bounds.length === 2))
+
+const drawPreviewCircle = computed(() => {
+  if (!drawResult.value || drawResult.value.type !== 'circle') return null
+  return drawResult.value.data
+})
+const drawPreviewRect = computed(() => {
+  if (!drawResult.value || drawResult.value.type !== 'rectangle') return null
+  return drawResult.value.data.bounds
+})
+
 // 用户定位
-const geolocating = ref(false)
 const userLocationMarker = ref(null)
 
 // 酒店选择
@@ -707,6 +845,7 @@ const closeCompanyModal = () => {
 
 // 处理地图点击 - 选择位置
 const handleMapClick = (e) => {
+  if (drawing.value) return
   const lng = e.lnglat.getLng()
   const lat = e.lnglat.getLat()
 
@@ -1177,72 +1316,154 @@ const onHotelChange = () => {
   }
   
   loadCompanies()
+  loadRegions()
 }
 
-// 地图缩放控制
-const handleZoomIn = () => {
-  if (mapInstance.value) {
-    mapInstance.value.zoomIn()
+const onRegionFilterChange = () => {
+  // 筛选变更时 circleRegions/rectRegions 的 computed 自动响应
+}
+
+// ==================== 区域标记 ====================
+const openRegionPanel = () => {
+  regionPanelVisible.value = true
+  if (!drawing.value) {
+    loadRegions()
   }
 }
 
-const handleZoomOut = () => {
-  if (mapInstance.value) {
-    mapInstance.value.zoomOut()
+const loadRegions = async () => {
+  if (!selectedHotelId.value) return
+  try {
+    const res = await getHotelRegions(selectedHotelId.value)
+    const list = (res && res.data) ? res.data : []
+    allRegions.value = Array.isArray(list) ? list : []
+  } catch {
+    allRegions.value = []
   }
 }
 
-// HTML5 Geolocation 定位
-const handleGeolocate = () => {
-  if (/MicroMessenger/i.test(navigator.userAgent)) {
-    ElMessage.warning('微信内置浏览器不支持定位功能，请在系统浏览器中打开使用')
+const hidingForDraw = ref(false)
+
+const startDraw = () => {
+  drawing.value = true
+  drawResult.value = null
+  newRegionName.value = ''
+  hidingForDraw.value = true
+  regionPanelVisible.value = false
+  mousetoolActive.value = true
+  nextTick(() => {
+    safeOpenTool(drawMode.value === 'circle' ? 'circleTool' : 'rectangleTool')
+  })
+}
+
+const safeCloseClear = (toolName) => {
+  if (!mousetoolRef.value) return
+  try { mousetoolRef.value.close(toolName) } catch {}
+}
+
+const safeOpenTool = (toolName) => {
+  if (!mousetoolRef.value) return
+  try { mousetoolRef.value.open(toolName) } catch {}
+}
+
+const cancelDraw = () => {
+  safeCloseClear(drawMode.value === 'circle' ? 'circleTool' : 'rectangleTool')
+  mousetoolActive.value = false
+  drawing.value = false
+  drawResult.value = null
+  newRegionName.value = ''
+  newRegionCategory.value = ''
+  hidingForDraw.value = false
+  regionPanelVisible.value = true
+  ElMessage.info('已取消绘制')
+}
+
+const onRegionPanelClose = () => {
+  if (hidingForDraw.value) {
+    hidingForDraw.value = false
     return
   }
+  safeCloseClear(drawMode.value === 'circle' ? 'circleTool' : 'rectangleTool')
+  drawing.value = false
+  drawResult.value = null
+  newRegionName.value = ''
+}
 
-  if (!navigator.geolocation) {
-    ElMessage.error('您的浏览器不支持地理定位功能')
-    return
+const onCircleDrawEnd = (e) => {
+  if (!drawing.value) return
+  const center = Array.isArray(e.currentCenter) ? e.currentCenter : [e.currentCenter.lng, e.currentCenter.lat]
+  safeCloseClear('circleTool')
+  mousetoolActive.value = false
+  drawing.value = false
+  drawResult.value = {
+    type: 'circle',
+    data: { center, radius: Math.round(e.currentRadius) }
   }
+  newRegionColor.value = predefineColors[allRegions.value.length % predefineColors.length]
+  regionPanelVisible.value = true
+}
 
-  geolocating.value = true
+const onRectangleDraw = (e) => {
+  if (!drawing.value) return
+  const b = e.currentBounds
+  const sw = b.getSouthWest()
+  const ne = b.getNorthEast()
+  safeCloseClear('rectangleTool')
+  mousetoolActive.value = false
+  drawing.value = false
+  drawResult.value = {
+    type: 'rectangle',
+    data: { bounds: [[sw.lng, sw.lat], [ne.lng, ne.lat]] }
+  }
+  newRegionColor.value = predefineColors[allRegions.value.length % predefineColors.length]
+  regionPanelVisible.value = true
+}
 
-  navigator.geolocation.getCurrentPosition(
-    (position) => {
-      const lng = position.coords.longitude
-      const lat = position.coords.latitude
-      const accuracy = position.coords.accuracy
+const saveDrawResult = () => {
+  if (!drawResult.value || !newRegionName.value.trim()) return
+  const item = {
+    id: 'r_' + Date.now(),
+    type: drawResult.value.type,
+    name: newRegionName.value.trim(),
+    category: newRegionCategory.value.trim(),
+    color: newRegionColor.value,
+    data: drawResult.value.data
+  }
+  allRegions.value.push(item)
+  drawResult.value = null
+  newRegionName.value = ''
+  newRegionCategory.value = ''
+  saveAllRegions()
+}
 
-      mapCenter.value = [lng, lat]
-      mapZoom.value = 16
+const discardDrawResult = () => {
+  drawResult.value = null
+  newRegionName.value = ''
+  newRegionCategory.value = ''
+}
 
-      userLocationMarker.value = [lng, lat]
-      tempMarkerPosition.value = null
+const deleteRegion = (id) => {
+  allRegions.value = allRegions.value.filter(r => r.id !== id)
+  saveAllRegions()
+}
 
-      ElMessage.success(`定位成功 (误差约 ${Math.round(accuracy)}米)`)
-      geolocating.value = false
-    },
-    (error) => {
-      geolocating.value = false
-      switch (error.code) {
-        case error.PERMISSION_DENIED:
-          ElMessage.warning('您拒绝了位置权限请求，请在浏览器设置中允许')
-          break
-        case error.POSITION_UNAVAILABLE:
-          ElMessage.error('无法获取您的位置信息，请检查设备定位服务')
-          break
-        case error.TIMEOUT:
-          ElMessage.error('获取位置超时，请重试')
-          break
-        default:
-          ElMessage.error('定位失败: ' + error.message)
-      }
-    },
-    {
-      enableHighAccuracy: true,
-      timeout: 10000,
-      maximumAge: 0
-    }
-  )
+const saveAllRegions = async () => {
+  if (!selectedHotelId.value) return
+  try {
+    await saveHotelRegions(selectedHotelId.value, allRegions.value)
+  } catch {
+    // 静默失败，增删操作不阻塞用户
+  }
+}
+
+// 地图缩放控制 — 已移入 MapControls 组件
+// Geolocation 定位回调
+const onMapGeolocate = ({ lng, lat, accuracy }) => {
+  mapCenter.value = [lng, lat]
+  mapZoom.value = 16
+  userLocationMarker.value = [lng, lat]
+  tempMarkerPosition.value = null
+  ElMessage.success(`定位成功 (误差约 ${Math.round(accuracy)}米)`)
 }
 
 // 处理地图初始化
@@ -1478,6 +1699,17 @@ onMounted(() => {
   getSettings()
   getHotels()
 })
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', checkIsPc)
+  if (drawing.value && mousetoolRef.value) {
+    const tool = drawMode.value === 'circle' ? 'circleTool' : 'rectangleTool'
+    try { mousetoolRef.value.close(tool) } catch {}
+  }
+  drawing.value = false
+  regionPanelVisible.value = false
+  mousetoolActive.value = false
+})
 </script>
 
 <style scoped>
@@ -1558,13 +1790,26 @@ onMounted(() => {
   border-radius: 8px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hotel-selector-row {
+  display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .hotel-selector-label {
   font-size: 12px;
   color: #666;
+  width: 64px;
+  flex-shrink: 0;
+}
+
+.selector-fixed {
+  width: 140px;
 }
 
 .action-button-float {
@@ -1585,35 +1830,28 @@ onMounted(() => {
   margin: 0;
 }
 
-.btn-text {
-  display: inline;
-}
-
-.map-control-float {
+.draw-status-bar {
   position: absolute;
-  bottom: 12px;
-  right: 12px;
+  top: 58px;
+  right: 10px;
   z-index: 3;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  background: rgba(255, 255, 255, 0.95);
-  padding: 4px;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.97);
+  padding: 6px 12px;
   border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  font-size: 13px;
 }
 
-.map-control-float .el-button {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  margin: 0 !important;
+.draw-status-text {
+  color: #606266;
+  white-space: nowrap;
 }
 
-.map-control-divider {
-  height: 1px;
-  background: #dcdfe6;
-  margin: 2px 4px;
+.btn-text {
+  display: inline;
 }
 
   .map-legend {
@@ -1797,6 +2035,10 @@ onMounted(() => {
 
 @media (max-width: 768px) {
   .hotel-selector-float {
+    gap: 6px;
+  }
+
+  .hotel-selector-row {
     flex-direction: column;
     align-items: flex-start;
   }
@@ -1969,6 +2211,57 @@ onMounted(() => {
 
   .dialog-footer-actions .el-button {
     width: 100%;
+  }
+}
+
+.region-panel {
+  min-height: 200px;
+}
+
+.region-draw-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.region-new-form {
+  background: #f5f7fa;
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 14px;
+}
+
+.region-list-title {
+  font-size: 13px;
+  color: #909399;
+  margin-bottom: 8px;
+}
+
+.region-list-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.region-color-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.region-list-name {
+  flex: 1;
+  font-size: 13px;
+  color: #303133;
+}
+
+@media (max-width: 768px) {
+  .region-draw-bar {
+    flex-wrap: wrap;
   }
 }
 </style>

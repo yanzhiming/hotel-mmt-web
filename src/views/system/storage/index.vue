@@ -107,7 +107,7 @@
           <el-table-column type="selection" width="45" />
           <el-table-column prop="key" label="文件路径" min-width="300" show-overflow-tooltip>
             <template #default="{ row }">
-              <el-link type="primary" @click="previewFile(row)" :underline="false">
+              <el-link type="primary" @click="previewFile(row)" :underline="'never'">
                 {{ row.key }}
               </el-link>
             </template>
@@ -163,7 +163,7 @@
       </div>
       <template #footer>
         <el-button @click="previewVisible = false">关闭</el-button>
-        <el-link :href="previewUrl" target="_blank" type="primary" :underline="false">
+        <el-link :href="previewUrl" target="_blank" type="primary" :underline="'never'">
           <el-button type="primary">新窗口打开</el-button>
         </el-link>
       </template>

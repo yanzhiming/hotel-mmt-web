@@ -22,6 +22,7 @@
         :position="selectedPosition"
         :options="markerOptions"
       />
+      <MapControls :map-instance="mapInstance" @geolocate="handleGeolocate" />
     </tdt-map>
     <div v-if="selectedPosition" class="map-select-coords">
       <span>已选择位置：</span>
@@ -36,8 +37,10 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { MapLocation } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import MapControls from '@/components/MapControls.vue'
 
 const props = defineProps({
   token: {
@@ -73,11 +76,16 @@ const mapInstance = ref(null)
 const selectedPosition = ref(null)
 const selectedAddress = ref('')
 
-const mapCenter = computed(() => {
-  if (props.initialLng && props.initialLat) {
-    return [parseFloat(props.initialLng), parseFloat(props.initialLat)]
+const mapCenter = ref(props.initialCenter)
+
+watch(() => props.initialCenter, (v) => {
+  mapCenter.value = v
+})
+
+watch(() => [props.initialLng, props.initialLat], ([lng, lat]) => {
+  if (lng && lat) {
+    mapCenter.value = [parseFloat(lng), parseFloat(lat)]
   }
-  return props.initialCenter
 })
 
 const mapZoom = ref(17)
@@ -140,6 +148,13 @@ const reset = () => {
   selectedAddress.value = ''
 }
 
+const handleGeolocate = ({ lng, lat, accuracy }) => {
+  mapCenter.value = [lng, lat]
+  mapZoom.value = 16
+  selectedPosition.value = [lng, lat]
+  ElMessage.success(`定位成功 (误差约 ${Math.round(accuracy)}米)`)
+}
+
 defineExpose({
   reset,
   mapInstance,
@@ -171,6 +186,7 @@ defineExpose({
 }
 
 .map-select-map {
+  position: relative;
   width: 100%;
   height: 400px;
   border-radius: 4px;
