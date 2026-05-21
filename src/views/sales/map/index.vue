@@ -34,6 +34,15 @@
               </el-select>
               <el-checkbox v-model="showRegions" size="small" style="margin-left:4px" title="显示标记区域">显示筛选</el-checkbox>
             </div>
+            <div class="hotel-selector-row">
+              <span class="hotel-selector-label">公司显示：</span>
+              <el-select v-model="companyRadiusFilter" size="small" class="selector-fixed" clearable
+                placeholder="全部">
+                <el-option label="全部" value="all" />
+                <el-option v-for="km in companyRadiusOptions" :key="km" :label="km + '公里'" :value="km" />
+              </el-select>
+              <el-checkbox v-model="showCompanies" size="small" style="margin-left:4px">显示公司</el-checkbox>
+            </div>
           </div>
 
           <!-- 操作按钮 - 悬浮在地图右上角 -->
@@ -94,12 +103,12 @@
 
             <!-- 公司标记点 - 待签约和已签约 -->
             <template v-if="mapLoaded">
-              <tdt-marker v-for="company in allCompaniesWithCoords" :key="'company-' + company.id"
+              <tdt-marker v-for="company in filteredCompanies" :key="'company-' + company.id"
                 :position="[parseFloat(company.lng), parseFloat(company.lat)]"
                 :icon="getCompanyIconConfig(company)"
                 @click="handleCompanyMarkerClick(company)" />
               <!-- 公司名称标签 -->
-              <tdt-label v-for="company in allCompaniesWithCoords" :key="'company-label-' + company.id"
+              <tdt-label v-for="company in filteredCompanies" :key="'company-label-' + company.id"
                 :position="[parseFloat(company.lng), parseFloat(company.lat)]"
                 :text="company.name"
                 :offset="[0, -30]" />
@@ -638,9 +647,13 @@ const newRegionCategory = ref('')
 const regionFilterCategory = ref('')
 const showRegions = ref(localStorage.getItem('map_show_regions') !== 'false')
 const showHotelRange = ref(localStorage.getItem('map_show_hotel_range') !== 'false')
+const showCompanies = ref(localStorage.getItem('map_show_companies') !== 'false')
+const companyRadiusFilter = ref('all')
+const companyRadiusOptions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 watch(showRegions, v => localStorage.setItem('map_show_regions', v))
 watch(showHotelRange, v => localStorage.setItem('map_show_hotel_range', v))
+watch(showCompanies, v => localStorage.setItem('map_show_companies', v))
 
 const regionCategories = computed(() => {
   const cats = allRegions.value.map(r => r.category).filter(Boolean)
@@ -1533,6 +1546,26 @@ const allCompaniesWithCoords = computed(() => {
     !isNaN(parseFloat(company.lng)) &&
     !isNaN(parseFloat(company.lat))
   )
+})
+
+const haversineKm = (lng1, lat1, lng2, lat2) => {
+  const R = 6371
+  const dLat = (lat2 - lat1) * Math.PI / 180
+  const dLng = (lng2 - lng1) * Math.PI / 180
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+const filteredCompanies = computed(() => {
+  if (!showCompanies.value) return []
+  if (companyRadiusFilter.value === 'all') return allCompaniesWithCoords.value
+  if (!selectedHotelMarker.value) return allCompaniesWithCoords.value
+  const maxKm = parseInt(companyRadiusFilter.value)
+  const [hlng, hlat] = selectedHotelMarker.value
+  return allCompaniesWithCoords.value.filter(c => {
+    const dist = haversineKm(hlng, hlat, parseFloat(c.lng), parseFloat(c.lat))
+    return dist <= maxKm
+  })
 })
 
 // 获取公司标记图标配置（自定义 SVG 图标，支持动态缩放）
