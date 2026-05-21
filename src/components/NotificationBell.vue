@@ -2,9 +2,11 @@
   <div class="notification-bell">
     <el-popover
       placement="bottom-end"
-      :width="360"
+      :width="isMobile ? 300 : 360"
       trigger="click"
       v-model:visible="popoverVisible"
+      :teleported="false"
+      :transition="'el-zoom-in-top'"
       @show="onPopoverShow"
     >
       <template #reference>
@@ -36,7 +38,6 @@
           <div class="pop-dot" v-if="item.is_read === 0"></div>
           <div class="pop-body">
             <div class="pop-title">{{ item.title }}</div>
-            <div class="pop-content">{{ item.content }}</div>
             <div class="pop-time">{{ formatTime(item.create_time) }}</div>
           </div>
         </div>
@@ -45,6 +46,21 @@
         暂无消息
       </div>
     </el-popover>
+
+    <el-dialog v-model="showDetail" title="消息详情" :width="isMobile ? '90vw' : '600px'" align-center destroy-on-close class="bell-detail-dialog">
+      <div class="detail-content" v-if="detailItem">
+        <div class="detail-tags">
+          <el-tag v-if="detailItem.notify_mode === 'alert'" size="small" type="warning">提醒通知</el-tag>
+        </div>
+        <h3 class="detail-title">{{ detailItem.title }}</h3>
+        <div class="detail-body typo" v-html="parseMarkdown(detailItem.content)"></div>
+        <div class="detail-time">{{ formatTime(detailItem.create_time) }}</div>
+      </div>
+      <template #footer>
+        <el-button v-if="detailItem?.jump_url" type="primary" @click="handleDetailJump">前往查看</el-button>
+        <el-button @click="showDetail = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -53,13 +69,34 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bell } from '@element-plus/icons-vue'
 import { getNotificationList, getUnreadCount, markAllRead, markRead } from '@/api/notification'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 
 const router = useRouter()
 const popoverVisible = ref(false)
 const unreadCount = ref(0)
 const popoverList = ref([])
+const showDetail = ref(false)
+const detailItem = ref(null)
+const isMobile = ref(false)
+
+const onResize = () => { isMobile.value = window.innerWidth <= 768 }
 
 let refreshTimer = null
+
+marked.use({
+  renderer: {
+    link({ href, title, text }) {
+      const titleAttr = title ? ` title="${title}"` : ''
+      return `<a href="${href}" target="_blank" rel="noopener noreferrer"${titleAttr}>${text}</a>`
+    }
+  }
+})
+
+const parseMarkdown = (content) => {
+  if (!content) return ''
+  return DOMPurify.sanitize(marked(content), { ADD_ATTR: ['target', 'rel'] })
+}
 
 const formatTime = (time) => {
   if (!time) return ''
@@ -83,8 +120,16 @@ const fetchUnreadCount = async () => {
 
 const fetchPopList = async () => {
   try {
-    const res = await getNotificationList({ page: 1, pageSize: 5, tab: 'all' })
-    popoverList.value = res.data?.list || []
+    const res = await getNotificationList({ page: 1, pageSize: 10, tab: 'unread' })
+    const unreadList = res.data?.list || []
+    const seen = new Set(unreadList.map(i => i.id))
+    let allList = [...unreadList]
+    if (unreadList.length < 10) {
+      const restRes = await getNotificationList({ page: 1, pageSize: 10, tab: 'all' })
+      const rest = (restRes.data?.list || []).filter(i => !seen.has(i.id))
+      allList = [...unreadList, ...rest]
+    }
+    popoverList.value = allList.slice(0, 10)
   } catch {
     popoverList.value = []
   }
@@ -105,14 +150,19 @@ const openUrl = (url) => {
 const handlePopItem = async (item) => {
   if (item.is_read === 0) {
     await markRead(item.id).catch(() => {})
+    item.is_read = 1
     unreadCount.value = Math.max(0, unreadCount.value - 1)
   }
   popoverVisible.value = false
-  if (item.jump_url) {
-    openUrl(item.jump_url)
-  } else {
-    router.push('/notification')
+  detailItem.value = item
+  showDetail.value = true
+}
+
+const handleDetailJump = () => {
+  if (detailItem.value?.jump_url) {
+    openUrl(detailItem.value.jump_url)
   }
+  showDetail.value = false
 }
 
 const handleMarkAllPop = async () => {
@@ -127,12 +177,18 @@ const goToCenter = () => {
 }
 
 onMounted(() => {
+  onResize()
+  window.addEventListener('resize', onResize)
   fetchUnreadCount()
-  refreshTimer = setInterval(fetchUnreadCount, 30000)
+  fetchPopList()
+  refreshTimer = setInterval(() => {
+    fetchUnreadCount()
+  }, 30000)
 })
 
 onUnmounted(() => {
   if (refreshTimer) clearInterval(refreshTimer)
+  window.removeEventListener('resize', onResize)
 })
 </script>
 
@@ -140,6 +196,22 @@ onUnmounted(() => {
 .notification-bell {
   display: flex;
   align-items: center;
+}
+
+.notification-bell :deep(.el-popper) {
+  transition: opacity 0.2s, transform 0.2s !important;
+  animation-duration: 0.2s !important;
+}
+
+.notification-bell :deep(.el-zoom-in-top-enter-active),
+.notification-bell :deep(.el-zoom-in-top-leave-active) {
+  transition: opacity 0.2s ease, transform 0.2s ease !important;
+}
+
+.notification-bell :deep(.el-zoom-in-top-enter-from),
+.notification-bell :deep(.el-zoom-in-top-leave-to) {
+  opacity: 0 !important;
+  transform: translateY(-8px) scaleY(0.96) !important;
 }
 
 .bell-badge {
@@ -224,16 +296,6 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
-.pop-content {
-  font-size: 12px;
-  color: #909399;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  margin-bottom: 2px;
-}
-
 .pop-time {
   font-size: 11px;
   color: #c0c4cc;
@@ -246,10 +308,57 @@ onUnmounted(() => {
   font-size: 13px;
 }
 
+.detail-content {
+  padding: 8px 4px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.detail-tags {
+  margin-bottom: 10px;
+}
+
+.detail-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #303133;
+  margin: 0 0 10px 0;
+}
+
+.detail-body {
+  font-size: 14px;
+  color: #606266;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-bottom: 14px;
+}
+
+.detail-time {
+  font-size: 12px;
+  color: #c0c4cc;
+}
+
 @media (max-width: 768px) {
+  .bell-detail-dialog :deep(.el-dialog) {
+    max-width: 96vw;
+  }
+
   .bell-btn {
     font-size: 18px;
     padding: 4px;
+  }
+
+  .popover-item {
+    padding: 10px 6px;
+  }
+
+  .pop-title {
+    font-size: 12px;
+  }
+
+  .pop-time {
+    font-size: 10px;
   }
 }
 </style>

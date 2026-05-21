@@ -10,6 +10,7 @@ import pinia from './store'
 import router from './router'
 import { permissionDirective } from './directive/permission'
 import './styles/index.css'
+import './styles/markdown.css'
 
 const app = createApp(App)
 

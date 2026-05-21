@@ -41,7 +41,6 @@
                 {{ typeLabelMap[item.type] || item.type }}
               </el-tag>
             </div>
-            <div class="msg-content">{{ item.content }}</div>
             <div class="msg-time">{{ formatTime(item.create_time) }}</div>
           </div>
           <div class="msg-actions" @click.stop>
@@ -106,6 +105,24 @@
         <el-button type="primary" :loading="sendLoading" @click="handleSend">发送</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="showDetailDialog" title="消息详情" width="640px" align-center destroy-on-close class="detail-dialog">
+      <div class="detail-content" v-if="detailItem">
+        <div class="detail-tags">
+          <el-tag size="small" :type="typeTagMap[detailItem.type] || 'info'">
+            {{ typeLabelMap[detailItem.type] || detailItem.type }}
+          </el-tag>
+          <el-tag v-if="detailItem.notify_mode === 'alert'" size="small" type="warning">提醒通知</el-tag>
+        </div>
+        <h3 class="detail-title">{{ detailItem.title }}</h3>
+        <div class="detail-body typo" v-html="parseMarkdown(detailItem.content)"></div>
+        <div class="detail-time">{{ formatTime(detailItem.create_time) }}</div>
+      </div>
+      <template #footer>
+        <el-button v-if="detailItem?.jump_url" type="primary" @click="handleDetailJump">前往查看</el-button>
+        <el-button @click="showDetailDialog = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -119,6 +136,8 @@ import {
   markAllRead, deleteNotification, removeAllNotifications,
   sendNotification, sendAllNotification
 } from '@/api/notification'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 
 const router = useRouter()
 const loading = ref(false)
@@ -129,8 +148,24 @@ const activeTab = ref('all')
 
 const queryParams = reactive({ page: 1, pageSize: 10 })
 
+marked.use({
+  renderer: {
+    link({ href, title, text }) {
+      const titleAttr = title ? ` title="${title}"` : ''
+      return `<a href="${href}" target="_blank" rel="noopener noreferrer"${titleAttr}>${text}</a>`
+    }
+  }
+})
+
+const parseMarkdown = (content) => {
+  if (!content) return ''
+  return DOMPurify.sanitize(marked(content), { ADD_ATTR: ['target', 'rel'] })
+}
+
 const showSendDialog = ref(false)
 const sendLoading = ref(false)
+const showDetailDialog = ref(false)
+const detailItem = ref(null)
 const sendForm = reactive({
   scope: 'all',
   userId: '',
@@ -198,12 +233,18 @@ const openJumpUrl = (url) => {
 }
 
 const handleItemClick = (item) => {
-  if (item.jump_url) {
-    openJumpUrl(item.jump_url)
-  }
+  detailItem.value = item
+  showDetailDialog.value = true
   if (item.is_read === 0) {
     handleRead(item.id)
   }
+}
+
+const handleDetailJump = () => {
+  if (detailItem.value?.jump_url) {
+    openJumpUrl(detailItem.value.jump_url)
+  }
+  showDetailDialog.value = false
 }
 
 const handleRead = async (id) => {
@@ -372,15 +413,6 @@ onMounted(() => {
   color: #303133;
 }
 
-.msg-content {
-  font-size: 13px;
-  color: #909399;
-  line-height: 1.5;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .msg-time {
   font-size: 12px;
   color: #c0c4cc;
@@ -400,7 +432,45 @@ onMounted(() => {
   margin-top: 16px;
 }
 
+.detail-content {
+  padding: 8px 4px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.detail-tags {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.detail-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #303133;
+  margin: 0 0 12px 0;
+}
+
+.detail-body {
+  font-size: 14px;
+  color: #606266;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-bottom: 16px;
+}
+
+.detail-time {
+  font-size: 12px;
+  color: #c0c4cc;
+}
+
 @media (max-width: 768px) {
+  .detail-dialog :deep(.el-dialog) {
+    width: 90vw !important;
+    max-width: 400px;
+  }
+
   .page-header {
     flex-direction: column;
   }
