@@ -4,7 +4,7 @@
       <template #header>
         <div class="card-header">
           <span class="card-title"><el-icon><Document /></el-icon> 点评申诉 </span>
-          <span class="card-subtitle">基于申诉标准，AI 智能分析点评申诉可行性，较严格，请自行评判</span>
+          <span class="card-subtitle">基于申诉标准，AI 智能分析点评申诉可行性，请在规则范围内结合实际情况判断</span>
         </div>
       </template>
 
