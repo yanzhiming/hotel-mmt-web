@@ -3,12 +3,12 @@
     <el-card shadow="never">
       <template #header>
         <div class="card-header">
-          <span class="card-title"><el-icon><Document /></el-icon> 点评申诉分</span>
+          <span class="card-title"><el-icon><Document /></el-icon> 点评申诉 </span>
           <span class="card-subtitle">基于申诉标准，AI 智能分析点评申诉可行性，较严格，请自行评判</span>
         </div>
       </template>
 
-      <el-form :model="form" label-width="100px" class="analysis-form">
+      <el-form :model="form" class="analysis-form">
         <el-form-item label="点评内容">
           <el-input
             v-model="form.reviewContent"
@@ -23,15 +23,17 @@
             v-model="form.reviewContext"
             type="textarea"
             :rows="4"
-            placeholder="可选，填写点评相关背景信息，如事情原委、酒店设施情况、与客人沟通记录、已采取的服务补救措施等..."
+            placeholder="可选，填写点评相关背景信息..."
           />
         </el-form-item>
 
         <el-form-item>
-          <el-button type="primary" :loading="analyzing" @click="handleAnalyze" :disabled="!form.reviewContent.trim()">
-            <el-icon><MagicStick /></el-icon> AI 分析申诉可行性
-          </el-button>
-          <el-button @click="handleClear" :disabled="analyzing">清空</el-button>
+          <div class="btn-group">
+            <el-button type="primary" :loading="analyzing" @click="handleAnalyze" :disabled="!form.reviewContent.trim()">
+              <el-icon><MagicStick /></el-icon> AI 分析申诉可行性
+            </el-button>
+            <el-button @click="handleClear" :disabled="analyzing" class="clear-btn">清空</el-button>
+          </div>
         </el-form-item>
       </el-form>
     </el-card>
@@ -210,6 +212,38 @@ const handleClear = () => {
   margin-top: 8px;
 }
 
+.analysis-form :deep(.el-form-item) {
+  display: block;
+}
+
+.analysis-form :deep(.el-form-item__label) {
+  display: block;
+  float: none;
+  text-align: left;
+  padding-bottom: 6px;
+  line-height: 1.4;
+}
+
+.analysis-form :deep(.el-form-item__content) {
+  display: block;
+  margin-left: 0 !important;
+}
+
+.btn-group {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-group .el-button {
+  flex: 0 0 auto;
+}
+
+.clear-btn {
+  border-color: #dcdfe6;
+  color: #606266;
+}
+
 .result-card {
   margin-top: 16px;
 }
@@ -345,11 +379,51 @@ const handleClear = () => {
 
 @media (max-width: 768px) {
   .appeal-analysis-container {
-    padding: 12px;
+    padding: 8px;
+  }
+
+  .card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .card-subtitle {
+    font-size: 12px;
   }
 
   .stat-value {
     font-size: 22px;
+  }
+
+  .stat-label {
+    font-size: 12px;
+  }
+
+  .fragment-header {
+    flex-wrap: wrap;
+  }
+
+  .fragment-polarity {
+    margin-left: 0;
+  }
+
+  .fragment-text {
+    font-size: 14px;
+  }
+
+  .analysis-form :deep(.el-form-item__label) {
+    font-size: 13px;
+    padding-bottom: 4px;
+  }
+
+  .btn-group {
+    flex-direction: column;
+  }
+
+  .btn-group .el-button {
+    width: 100%;
+    margin-left: 0;
   }
 }
 </style>
