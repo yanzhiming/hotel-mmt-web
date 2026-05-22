@@ -47,7 +47,7 @@
         </template>
         <div class="overall-assessment">
           <el-row :gutter="20">
-            <el-col :span="8">
+            <el-col :span="12">
               <div class="stat-item">
                 <div class="stat-value" :class="result.analysis.overallAssessment.appealableFragments > 0 ? 'text-success' : 'text-danger'">
                   {{ result.analysis.overallAssessment.appealableFragments }}
@@ -55,19 +55,10 @@
                 <div class="stat-label">可申诉片段</div>
               </div>
             </el-col>
-            <el-col :span="8">
+            <el-col :span="12">
               <div class="stat-item">
                 <div class="stat-value">{{ result.analysis.overallAssessment.totalFragments }}</div>
                 <div class="stat-label">总差评片段</div>
-              </div>
-            </el-col>
-            <el-col :span="8">
-              <div class="stat-item">
-                <div class="stat-value text-warning" v-if="result.analysis.overallAssessment.bestCategory">
-                  {{ result.analysis.overallAssessment.bestCategory }}
-                </div>
-                <div class="stat-value text-muted" v-else>—</div>
-                <div class="stat-label">推荐申诉分类</div>
               </div>
             </el-col>
           </el-row>
