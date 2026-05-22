@@ -9,7 +9,7 @@
         :class="{ 'drawer-open': isMobile && drawerVisible }"
       >
         <div class="logo-wrap" @click="router.push('/')" title="返回首页">
-          <img src="/logo.webp" alt="酒店经理管理工具" class="logo-img" />
+          <img src="/images/logo.webp" alt="酒店经理管理工具" class="logo-img" />
         </div>
         <Sidebar :collapse="isCollapse" @menu-select="handleMenuSelect" />
       </el-aside>

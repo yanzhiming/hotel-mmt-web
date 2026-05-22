@@ -5,29 +5,19 @@
         <!-- Tab 1: SMTP 配置 -->
         <el-tab-pane label="SMTP 邮件配置" name="smtp">
           <div class="tab-content">
-            <el-alert title="配置说明" type="info" :closable="false" show-icon style="margin-bottom: 20px">
-              <template #default>
-                <p>填写 SMTP 服务器信息后，系统即可发送邮件（注册通知、找回密码等）。</p>
-                <p>常用邮箱 SMTP：<br>
-                  QQ邮箱：smtp.qq.com:465(SSL) / 587(TLS)<br>
-                  163邮箱：smtp.163.com:465(SSL)<br>
-                  Gmail：smtp.gmail.com:587(TLS)</p>
-              </template>
-            </el-alert>
-
-            <el-form ref="smtpFormRef" :model="smtpForm" :rules="smtpRules" label-width="120px" size="default">
+            <el-form ref="smtpFormRef" :model="smtpForm" :rules="smtpRules" label-position="top" size="default">
               <el-row :gutter="20">
-                <el-col :span="12">
+                <el-col :xs="24" :sm="12">
                   <el-form-item label="SMTP 主机" prop="host">
                     <el-input v-model="smtpForm.host" placeholder="如 smtp.qq.com" />
                   </el-form-item>
                 </el-col>
-                <el-col :span="6">
+                <el-col :xs="24" :sm="6">
                   <el-form-item label="端口" prop="port">
                     <el-input-number v-model="smtpForm.port" :min="1" :max="65535" controls-position="right" style="width:100%" />
                   </el-form-item>
                 </el-col>
-                <el-col :span="6">
+                <el-col :xs="24" :sm="6">
                   <el-form-item label="加密方式" prop="secure">
                     <el-select v-model="smtpForm.secure" style="width:100%">
                       <el-option label="SSL/TLS (465)" :value="true" />
@@ -38,12 +28,12 @@
               </el-row>
 
               <el-row :gutter="20">
-                <el-col :span="12">
+                <el-col :xs="24" :sm="12">
                   <el-form-item label="发件账号" prop="user">
                     <el-input v-model="smtpForm.user" placeholder="邮箱地址，如 admin@qq.com" />
                   </el-form-item>
                 </el-col>
-                <el-col :span="12">
+                <el-col :xs="24" :sm="12">
                   <el-form-item label="授权码/密码" prop="pass">
                     <el-input v-model="smtpForm.pass" type="password" show-password placeholder="留空则不修改已有密码" />
                   </el-form-item>
@@ -51,12 +41,12 @@
               </el-row>
 
               <el-row :gutter="20">
-                <el-col :span="12">
+                <el-col :xs="24" :sm="12">
                   <el-form-item label="发件人名称" prop="fromName">
                     <el-input v-model="smtpForm.fromName" placeholder="显示在邮件中的名称" />
                   </el-form-item>
                 </el-col>
-                <el-col :span="12">
+                <el-col :xs="24" :sm="12">
                   <el-form-item label="发件人地址" prop="fromAddress">
                     <el-input v-model="smtpForm.fromAddress" placeholder="默认使用发件账号地址" />
                   </el-form-item>
@@ -64,19 +54,21 @@
               </el-row>
 
               <el-form-item>
-                <el-button type="primary" @click="handleSaveSmtp" :loading="smtpSaving">保存配置</el-button>
-                <el-button @click="handleTestSmtp" :loading="smtpTesting" :disabled="!smtpForm.host || !smtpForm.user">
-                  测试连接
-                </el-button>
-                <el-button @click="handleSendTestEmail" :loading="testEmailSending" :disabled="!smtpForm.host || !smtpForm.user">
-                  发送测试邮件
-                </el-button>
+                <div class="smtp-buttons">
+                  <el-button type="primary" @click="handleSaveSmtp" :loading="smtpSaving">保存配置</el-button>
+                  <el-button @click="handleTestSmtp" :loading="smtpTesting" :disabled="!smtpForm.host || !smtpForm.user">
+                    测试连接
+                  </el-button>
+                  <el-button @click="handleSendTestEmail" :loading="testEmailSending" :disabled="!smtpForm.host || !smtpForm.user">
+                    发送测试邮件
+                  </el-button>
+                </div>
               </el-form-item>
             </el-form>
 
             <!-- 发送测试邮件对话框 -->
-            <el-dialog align-center v-model="testEmailVisible" title="发送测试邮件" width="450px" destroy-on-close>
-              <el-form :model="testEmailForm" label-width="80px">
+            <el-dialog align-center v-model="testEmailVisible" title="发送测试邮件" width="calc(100vw - 32px)" max-width="450px" destroy-on-close>
+              <el-form :model="testEmailForm" label-position="top">
                 <el-form-item label="收件人" required>
                   <el-input v-model="testEmailForm.to" placeholder="请输入接收测试邮件的邮箱地址" />
                 </el-form-item>
@@ -92,13 +84,13 @@
         <!-- Tab 2: 邮件模板 -->
         <el-tab-pane label="邮件模板管理" name="templates">
           <div class="tab-content">
-            <el-tabs v-model="templateTab" type="card">
+            <el-tabs v-model="templateTab" class="template-tabs">
               <el-tab-pane label="注册欢迎邮件" name="register">
                 <template #label>
                   <el-icon><Message /></el-icon> 注册欢迎邮件
                 </template>
                 <div class="template-editor">
-                  <el-form :model="registerTemplate" label-width="80px">
+                  <el-form :model="registerTemplate" label-position="top">
                     <el-form-item label="邮件主题">
                       <el-input v-model="registerTemplate.subject" />
                     </el-form-item>
@@ -110,7 +102,7 @@
                       <el-input
                         v-model="registerTemplate.content"
                         type="textarea"
-                        :rows="16"
+                        :rows="rows"
                         class="html-editor"
                         placeholder="支持 HTML 格式"
                       />
@@ -127,7 +119,7 @@
                   <el-icon><Key /></el-icon> 找回密码邮件
                 </template>
                 <div class="template-editor">
-                  <el-form :model="forgotTemplate" label-width="80px">
+                  <el-form :model="forgotTemplate" label-position="top">
                     <el-form-item label="邮件主题">
                       <el-input v-model="forgotTemplate.subject" />
                     </el-form-item>
@@ -139,7 +131,7 @@
                       <el-input
                         v-model="forgotTemplate.content"
                         type="textarea"
-                        :rows="16"
+                        :rows="rows"
                         class="html-editor"
                         placeholder="支持 HTML 格式"
                       />
@@ -156,7 +148,7 @@
                   <el-icon><Key /></el-icon> 重置密码邮件
                 </template>
                 <div class="template-editor">
-                  <el-form :model="resetPasswordTemplate" label-width="80px">
+                  <el-form :model="resetPasswordTemplate" label-position="top">
                     <el-form-item label="邮件主题">
                       <el-input v-model="resetPasswordTemplate.subject" />
                     </el-form-item>
@@ -168,7 +160,7 @@
                       <el-input
                         v-model="resetPasswordTemplate.content"
                         type="textarea"
-                        :rows="16"
+                        :rows="rows"
                         class="html-editor"
                         placeholder="支持 HTML 格式"
                       />
@@ -185,7 +177,7 @@
                   <el-icon><User /></el-icon> 新增用户邮件
                 </template>
                 <div class="template-editor">
-                  <el-form :model="createUserTemplate" label-width="80px">
+                  <el-form :model="createUserTemplate" label-position="top">
                     <el-form-item label="邮件主题">
                       <el-input v-model="createUserTemplate.subject" />
                     </el-form-item>
@@ -197,7 +189,7 @@
                       <el-input
                         v-model="createUserTemplate.content"
                         type="textarea"
-                        :rows="16"
+                        :rows="rows"
                         class="html-editor"
                         placeholder="支持 HTML 格式"
                       />
@@ -215,7 +207,7 @@
     </el-card>
 
     <!-- 预览对话框 -->
-    <el-dialog align-center v-model="previewVisible" title="邮件预览" width="700px" destroy-on-close>
+    <el-dialog align-center v-model="previewVisible" title="邮件预览" width="calc(100vw - 32px)" max-width="700px" destroy-on-close>
       <div class="email-preview" v-html="previewContent"></div>
       <template #footer>
         <el-button @click="previewVisible = false">关闭</el-button>
@@ -225,7 +217,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Message, Key, User } from '@element-plus/icons-vue'
 import {
@@ -265,6 +257,11 @@ const forgotTemplate = reactive({ subject: '', content: '' })
 const resetPasswordTemplate = reactive({ subject: '', content: '' })
 const createUserTemplate = reactive({ subject: '', content: '' })
 const savingTemplate = ref('')
+const rows = ref(window.innerWidth < 640 ? 8 : 10)
+
+const checkScreen = () => {
+  rows.value = window.innerWidth < 640 ? 8 : 10
+}
 
 const testEmailVisible = ref(false)
 const testEmailSending = ref(false)
@@ -442,6 +439,12 @@ const previewTemplate = (type) => {
 
 onMounted(async () => {
   await Promise.all([loadSmtpConfig(), loadTemplates()])
+  checkScreen()
+  window.addEventListener('resize', checkScreen)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', checkScreen)
 })
 </script>
 
@@ -452,6 +455,14 @@ onMounted(async () => {
 
 .template-editor {
   max-width: 800px;
+}
+
+.template-tabs {
+  overflow-x: auto;
+}
+
+.template-tabs :deep(.el-tabs__nav) {
+  flex-wrap: nowrap;
 }
 
 .editor-toolbar {
@@ -482,5 +493,28 @@ onMounted(async () => {
   background: #fafafa;
   max-height: 500px;
   overflow-y: auto;
+}
+
+.smtp-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .template-tabs :deep(.el-tabs__item) {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+
+  .template-tabs :deep(.el-tabs__item .el-icon) {
+    display: none;
+  }
+
+  .editor-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
 }
 </style>

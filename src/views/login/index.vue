@@ -3,7 +3,7 @@
     <!-- 左侧登录区域 -->
     <div class="login-left">
       <div class="login-brand">
-        <img src="/logo.webp" alt="MMT" class="brand-logo" />
+        <img src="/images/logo.webp" alt="MMT" class="brand-logo" />
         <h2 class="brand-title">酒店经理管理工具</h2>
       </div>
 
@@ -31,6 +31,7 @@
         <el-form-item>
           <div class="login-links">
             <el-button link type="primary" @click="openForgotPassword">忘记密码</el-button>
+
           </div>
         </el-form-item>
       </el-form>
@@ -392,6 +393,8 @@ const handleForgotStep2 = async () => {
 onMounted(() => {
   refreshCaptcha()
 })
+
+
 </script>
 
 <style scoped>
@@ -413,7 +416,7 @@ onMounted(() => {
   background: #fff;
   position: relative;
   padding: 40px;
-  overflow-y: auto;
+  overflow: auto;
 }
 
 .login-brand {
@@ -465,8 +468,9 @@ onMounted(() => {
 .login-right {
   flex: 1;
   display: none;
-  background: url('/bg.jpg') no-repeat center center;
+  background-image: conic-gradient(from 45deg, rgb(10, 74, 89) 0deg, rgb(10, 74, 89) 27.692deg, rgb(11, 82, 124) calc(27.792deg), rgb(11, 82, 124) 55.385deg, rgb(13, 92, 159) calc(55.485deg), rgb(13, 92, 159) 83.077deg, rgb(16, 104, 194) calc(83.177deg), rgb(16, 104, 194) 110.769deg, rgb(18, 118, 227) calc(110.869deg), rgb(18, 118, 227) 138.462deg, rgb(21, 133, 255) calc(138.562deg), rgb(21, 133, 255) 166.154deg, rgb(24, 150, 255) calc(166.254deg), rgb(24, 150, 255) 193.846deg, rgb(28, 169, 255) calc(193.946deg), rgb(28, 169, 255) 221.538deg, rgb(31, 188, 255) calc(221.638deg), rgb(31, 188, 255) 249.231deg, rgb(35, 209, 255) calc(249.331deg), rgb(35, 209, 255) 276.923deg, rgb(39, 230, 255) calc(277.023deg), rgb(39, 230, 255) 304.615deg, rgb(43, 251, 255) calc(304.715deg), rgb(43, 251, 255) 332.308deg, rgb(47, 255, 255) calc(332.408deg), rgb(47, 255, 255) 360deg);
   background-size: cover;
+  background-position: center;
   position: relative;
 }
 
@@ -560,8 +564,9 @@ onMounted(() => {
 @media (max-width: 768px) {
   .login-container {
     flex-direction: column;
-    background: url('/bg.jpg') no-repeat center center;
+    background-image: conic-gradient(from 45deg, rgb(10, 74, 89) 0deg, rgb(10, 74, 89) 27.692deg, rgb(11, 82, 124) calc(27.792deg), rgb(11, 82, 124) 55.385deg, rgb(13, 92, 159) calc(55.485deg), rgb(13, 92, 159) 83.077deg, rgb(16, 104, 194) calc(83.177deg), rgb(16, 104, 194) 110.769deg, rgb(18, 118, 227) calc(110.869deg), rgb(18, 118, 227) 138.462deg, rgb(21, 133, 255) calc(138.562deg), rgb(21, 133, 255) 166.154deg, rgb(24, 150, 255) calc(166.254deg), rgb(24, 150, 255) 193.846deg, rgb(28, 169, 255) calc(193.946deg), rgb(28, 169, 255) 221.538deg, rgb(31, 188, 255) calc(221.638deg), rgb(31, 188, 255) 249.231deg, rgb(35, 209, 255) calc(249.331deg), rgb(35, 209, 255) 276.923deg, rgb(39, 230, 255) calc(277.023deg), rgb(39, 230, 255) 304.615deg, rgb(46, 251, 255) calc(304.715deg), rgb(46, 251, 255) 332.308deg, rgb(47, 255, 255) calc(332.408deg), rgb(47, 255, 255) 360deg);
     background-size: cover;
+    background-position: center;
   }
 
   .login-left {
@@ -592,4 +597,6 @@ onMounted(() => {
     width: 100px;
   }
 }
+
+
 </style>

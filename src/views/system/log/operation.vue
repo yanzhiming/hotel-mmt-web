@@ -6,34 +6,13 @@
           <el-input v-model="queryParams.username" placeholder="请输入用户名" clearable @keyup.enter="handleSearch" style="width: 150px" />
         </el-form-item>
         <el-form-item label="模块">
-          <el-select v-model="queryParams.module" placeholder="全部模块" clearable style="width: 120px">
-            <el-option label="用户管理" value="user" />
-            <el-option label="角色管理" value="role" />
-            <el-option label="权限管理" value="permission" />
-            <el-option label="酒店管理" value="hotel" />
-            <el-option label="网评管理" value="review" />
-            <el-option label="AI管理" value="ai" />
-            <el-option label="留言管理" value="message" />
-            <el-option label="公告管理" value="announcement" />
-            <el-option label="系统设置" value="setting" />
-            <el-option label="企业管理" value="company" />
-            <el-option label="认证模块" value="auth" />
-            <el-option label="日志查看" value="log" />
+          <el-select v-model="queryParams.module" placeholder="全部模块" clearable filterable style="width: 140px">
+            <el-option v-for="m in moduleOptions" :key="m" :label="m" :value="m" />
           </el-select>
         </el-form-item>
         <el-form-item label="操作">
-          <el-select v-model="queryParams.action" placeholder="全部操作" clearable style="width: 120px">
-            <el-option label="创建" value="create" />
-            <el-option label="更新" value="update" />
-            <el-option label="删除" value="delete" />
-            <el-option label="查看" value="view" />
-            <el-option label="登录" value="login" />
-            <el-option label="登出" value="logout" />
-            <el-option label="生成" value="generate" />
-            <el-option label="设置" value="set" />
-            <el-option label="绑定" value="bind" />
-            <el-option label="解绑" value="unbind" />
-            <el-option label="导出" value="export" />
+          <el-select v-model="queryParams.action" placeholder="全部操作" clearable filterable style="width: 160px">
+            <el-option v-for="a in actionOptions" :key="a" :label="a" :value="a" />
           </el-select>
         </el-form-item>
         <el-form-item label="状态">
@@ -73,10 +52,12 @@
         </div>
         <div class="table-actions">
           <el-button size="small" @click="getList" icon="Refresh">刷新</el-button>
+          <el-button size="small" type="danger" icon="Delete" @click="handleDelete" v-permission="'system:log:delete'" :disabled="selectedIds.length === 0">清理</el-button>
         </div>
       </div>
       
-      <el-table :data="tableData" v-loading="loading" border stripe>
+      <el-table :data="tableData" v-loading="loading" border stripe @selection-change="(rows) => selectedIds = rows.map(r => r.id)">
+        <el-table-column type="selection" width="50" />
         <el-table-column prop="username" label="操作人" width="120" show-overflow-tooltip />
         <el-table-column label="模块" width="100">
           <template #default="{ row }">
@@ -161,10 +142,10 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import Pagination from '@/components/Pagination.vue'
-import { getOperationLogs } from '@/api/log'
-import { ElMessage } from 'element-plus'
+import { getOperationLogs, deleteOperationLogs } from '@/api/log'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 const loading = ref(false)
 const tableData = ref([])
@@ -172,6 +153,7 @@ const total = ref(0)
 const detailVisible = ref(false)
 const detail = ref({})
 const dateRange = ref([])
+const selectedIds = ref([])
 
 const queryParams = reactive({ 
   page: 1, 
@@ -185,59 +167,15 @@ const queryParams = reactive({
   endTime: ''
 })
 
-// 模块名称映射
-const moduleNames = {
-  user: '用户管理',
-  role: '角色管理', 
-  permission: '权限管理',
-  hotel: '酒店管理',
-  review: '网评管理',
-  ai: 'AI管理',
-  message: '留言管理',
-  announcement: '公告管理',
-  setting: '系统设置',
-  company: '企业管理',
-  auth: '认证模块',
-  log: '日志查看'
-}
 
-// 操作名称映射
-const actionNames = {
-  create: '创建',
-  update: '更新',
-  delete: '删除',
-  view: '查看',
-  login: '登录',
-  logout: '登出',
-  generate: '生成',
-  set: '设置',
-  bind: '绑定',
-  unbind: '解绑',
-  createPrompt: '创建提示词',
-  updatePrompt: '更新提示词',
-  deletePrompt: '删除提示词',
-  togglePromptStatus: '切换提示词状态',
-  generateReply: '生成AI回复',
-  saveSettings: '保存设置',
-  setDefaultPrompt: '设置默认提示词',
-  updateProfile: '更新个人资料',
-  changePassword: '修改密码',
-  setDefaultHotel: '设置默认酒店',
-  statusChange: '状态变更',
-  resetPassword: '重置密码',
-  assignPermissions: '分配权限',
-  bindUsers: '绑定用户',
-  unbindUser: '解绑用户',
-  upsert: '更新数据',
-  export: '导出数据',
-  viewLeaderboard: '查看排行榜',
-  reply: '回复留言',
-  batchUpdate: '批量更新',
-  viewLoginLogs: '查看登录日志',
-  viewOperationLogs: '查看操作日志'
-}
 
 const formatTime = (t) => t ? new Date(t).toLocaleString('zh-CN') : ''
+
+// 动态收集模块和操作选项，供筛选下拉使用
+const moduleSet = ref(new Set())
+const actionSet = ref(new Set())
+const moduleOptions = computed(() => [...moduleSet.value].sort())
+const actionOptions = computed(() => [...actionSet.value].sort())
 
 const formatParams = (params) => {
   if (!params) return '无参数'
@@ -249,8 +187,8 @@ const formatParams = (params) => {
   }
 }
 
-const getModuleName = (module) => moduleNames[module] || module
-const getActionName = (action) => actionNames[action] || action
+const getModuleName = (module) => module
+const getActionName = (action) => action
 
 const getModuleTagType = (module) => {
   const typeMap = {
@@ -264,6 +202,8 @@ const getModuleTagType = (module) => {
     announcement: 'warning',
     setting: 'danger',
     company: 'info',
+    finance: 'success',
+    storage: 'warning',
     auth: 'primary',
     log: 'info'
   }
@@ -305,6 +245,13 @@ const getList = async () => {
     const res = await getOperationLogs(queryParams)
     tableData.value = res.data.list
     total.value = res.data.total
+    // 从返回数据中收集模块和操作选项
+    if (res.data.list && res.data.list.length) {
+      for (const item of res.data.list) {
+        if (item.module) moduleSet.value.add(item.module)
+        if (item.action) actionSet.value.add(item.action)
+      }
+    }
   } catch (error) {
     ElMessage.error('获取操作日志失败')
   } finally {
@@ -337,6 +284,25 @@ const resetQuery = () => {
 const showDetail = (row) => {
   detail.value = row
   detailVisible.value = true
+}
+
+const handleDelete = async () => {
+  if (selectedIds.value.length === 0) return
+  try {
+    await ElMessageBox.confirm(`确定清理选中的 ${selectedIds.value.length} 条操作日志吗？此操作不可恢复。`, '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    const res = await deleteOperationLogs(selectedIds.value)
+    ElMessage.success(res.message || `成功删除 ${selectedIds.value.length} 条日志`)
+    selectedIds.value = []
+    getList()
+  } catch (e) {
+    if (e !== 'cancel') {
+      console.error('清理日志失败:', e)
+    }
+  }
 }
 
 onMounted(() => getList())

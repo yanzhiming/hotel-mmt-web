@@ -11,7 +11,7 @@
       <el-tabs v-model="activeTab">
         <!-- AI基础信息设置 -->
         <el-tab-pane label="AI基础信息设置" name="basic">
-          <el-form :model="basicForm" label-width="120px" class="basic-form">
+          <el-form :model="basicForm" label-position="top" class="basic-form">
             <el-form-item label="API Key" prop="apiKey">
               <el-input v-model="basicForm.apiKey" type="password" show-password placeholder="请输入DeepSeek API Key" />
             </el-form-item>
@@ -43,7 +43,7 @@
           <div class="prompt-setting">
             <!-- 头部区域：搜索和新增按钮 -->
             <div class="prompt-header">
-              <el-form :inline="true" :model="searchForm" class="search-form">
+              <el-form :inline="true" :model="searchForm" label-position="top" class="search-form">
                 <el-form-item label="提示词名称">
                   <el-input v-model="searchForm.name" placeholder="请输入提示词名称" style="width: 200px" />
                 </el-form-item>
@@ -137,7 +137,7 @@
         :model="formData"
         :rules="rules"
         ref="formRef"
-        label-width="80px"
+        label-position="top"
       >
         <el-form-item label="提示词名称" prop="name">
           <el-input v-model="formData.name" placeholder="请输入提示词名称" />

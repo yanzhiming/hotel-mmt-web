@@ -62,11 +62,27 @@
             <template #default="{ row }">{{ formatTime(row.update_time) }}</template>
           </el-table-column>
         </template>
-        <el-table-column label="操作" :width="isAdmin ? 240 : 160" fixed="right">
+        <el-table-column label="操作" width="60" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="handleViewHotels(row)" v-if="isAdmin" v-permission="'sales:company:list'">绑定酒店</el-button>
-            <el-button link type="primary" @click="handleEdit(row)" v-permission="'sales:company:edit'">编辑</el-button>
-            <el-button link type="danger" @click="handleDelete(row)" v-if="isAdmin" v-permission="'sales:company:delete'">删除</el-button>
+            <div class="action-buttons">
+              <el-button link type="primary" @click="handleEdit(row)" v-permission="'sales:company:edit'">编辑</el-button>
+              <el-button link type="danger" @click="handleDelete(row)" v-if="isAdmin" v-permission="'sales:company:delete'">删除</el-button>
+              <el-button v-if="isAdmin && row.hotel_count > 0" link type="default" @click="handleViewHotels(row)" v-permission="'sales:company:list'">酒店</el-button>
+            </div>
+            <div class="mobile-actions">
+              <el-dropdown trigger="click" @command="(cmd) => handleAction(cmd, row)">
+                <el-button link type="primary" circle>
+                  <el-icon><MoreFilled /></el-icon>
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="viewHotels" v-if="isAdmin && row.hotel_count > 0" v-permission="'sales:company:list'" icon="Hotel">酒店</el-dropdown-item>
+                    <el-dropdown-item command="edit" v-permission="'sales:company:edit'" icon="Edit">编辑</el-dropdown-item>
+                    <el-dropdown-item command="delete" v-if="isAdmin" v-permission="'sales:company:delete'" icon="Delete" divided>删除</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -75,7 +91,8 @@
     </el-card>
 
     <!-- 新增/编辑对话框 -->
-    <el-dialog :title="dialogTitle" v-model="dialogVisible" :width="isAdmin ? '560px' : '600px'" align-center destroy-on-close>
+    <el-dialog class="company-form-dialog" :title="dialogTitle" v-model="dialogVisible" :width="isAdmin ? '560px' : '600px'" align-center destroy-on-close>
+      <div class="dialog-form-scroll">
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="100px">
         <template v-if="isAdmin && !form.id">
           <el-form-item label="企业名称" prop="name">
@@ -134,6 +151,7 @@
           </el-radio-group>
         </el-form-item>
       </el-form>
+      </div>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
@@ -234,7 +252,7 @@
 import { ref, reactive, computed, onMounted, unref } from 'vue'
 import Pagination from '@/components/Pagination.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CircleCheck, RefreshLeft, Plus } from '@element-plus/icons-vue'
+import { CircleCheck, RefreshLeft, Plus, MoreFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
 import {
   getCompanyList,
@@ -573,6 +591,20 @@ const handleViewHotels = async (rawRow) => {
   }
 }
 
+const handleAction = (cmd, row) => {
+  switch (cmd) {
+    case 'edit':
+      handleEdit(row)
+      break
+    case 'delete':
+      handleDelete(row)
+      break
+    case 'viewHotels':
+      handleViewHotels(row)
+      break
+  }
+}
+
 const handleUnbindHotel = async (row) => {
   try {
     await ElMessageBox.confirm(
@@ -656,6 +688,24 @@ onMounted(async () => {
   padding: 20px;
 }
 
+/* 编辑企业对话框 — Header/Footer 固定，中间自适应滚动 */
+.company-form-dialog .dialog-form-scroll {
+  max-height: calc(90vh - 140px);
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.company-form-dialog .dialog-form-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.company-form-dialog .dialog-form-scroll::-webkit-scrollbar-thumb {
+  background: #c0c4cc;
+  border-radius: 3px;
+}
+.company-form-dialog .dialog-form-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 .search-form {
   margin-bottom: 20px;
 }
@@ -725,5 +775,28 @@ onMounted(async () => {
   opacity: 0.8;
   transform: scale(1.05);
   transition: all 0.2s ease;
+}
+
+/* 桌面端显示按钮，移动端显示三点下拉 */
+.action-buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 4px;
+}
+
+.mobile-actions {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .action-buttons {
+    display: none;
+  }
+  .mobile-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }
 </style>

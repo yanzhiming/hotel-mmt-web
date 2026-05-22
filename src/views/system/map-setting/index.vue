@@ -7,7 +7,7 @@
         </div>
       </template>
       
-      <el-form :model="mapForm" label-width="120px" class="map-form">
+      <el-form :model="mapForm" label-position="top" class="map-form">
         <el-form-item label="天地图 Token" prop="token">
           <el-input v-model="mapForm.token" type="password" show-password placeholder="请输入天地图 Token" />
         </el-form-item>

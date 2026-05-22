@@ -1503,19 +1503,19 @@ const handleSearchSelect = (data) => {
 
 // 功能性标记的图标配置
 const tempMarkerIconConfig = {
-  iconUrl: '/sale/local.svg',  // 用户点击地图选点时的位置图标
+  iconUrl: '/images/sale/local.svg',  // 用户点击地图选点时的位置图标
   iconSize: [24, 24],
   iconAnchor: [12, 24]
 }
 
 const searchMarkerIconConfig = {
-  iconUrl: '/sale/local-hotel.svg',
+  iconUrl: '/images/sale/local-hotel.svg',
   iconSize: [24, 24],
   iconAnchor: [12, 24]
 }
 
 const userLocationIconConfig = {
-  iconUrl: '/sale/local.svg',
+  iconUrl: '/images/sale/local.svg',
   iconSize: [24, 24],
   iconAnchor: [12, 24]
 }
@@ -1532,7 +1532,7 @@ const getHotelIconForHotel = (hotel) => {
   const size = Math.round(baseSize * scaleFactor)
 
   return {
-    iconUrl: '/sale/local-hotel.svg',
+    iconUrl: '/images/sale/local-hotel.svg',
     iconSize: [size, size],
     iconAnchor: [Math.round(size / 2), size]
   }
@@ -1571,8 +1571,8 @@ const filteredCompanies = computed(() => {
 // 获取公司标记图标配置（自定义 SVG 图标，支持动态缩放）
 const getCompanyIconConfig = (company) => {
   const iconUrl = company.status === 'signed'
-    ? '/sale/pennant-red.svg'     // 已签约：红色旗帜
-    : '/sale/pennant-yellow.svg' // 待签约：黄色旗帜
+    ? '/images/sale/pennant-red.svg'     // 已签约：红色旗帜
+    : '/images/sale/pennant-yellow.svg' // 待签约：黄色旗帜
 
   const baseSize = 24
   // 根据地图缩放级别动态调整图标大小（zoom 10-18 对应 0.8x-1.5x）
@@ -1954,15 +1954,15 @@ onBeforeUnmount(() => {
 }
 
 .company-legend .hotel-icon {
-  background-image: url('/sale/local-hotel.svg');
+  background-image: url('/images/sale/local-hotel.svg');
 }
 
 .company-legend .signed-icon {
-  background-image: url('/sale/pennant-red.svg');
+  background-image: url('/images/sale/pennant-red.svg');
 }
 
 .company-legend .pending-icon {
-  background-image: url('/sale/pennant-yellow.svg');
+  background-image: url('/images/sale/pennant-yellow.svg');
 }
 
 .company-legend .legend-count {

@@ -192,6 +192,7 @@ defineExpose({
   border-radius: 4px;
   border: 1px solid #e0e0e0;
   margin-bottom: 12px;
+  overflow: hidden;
 }
 
 .map-select-coords {

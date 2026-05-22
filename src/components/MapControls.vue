@@ -89,7 +89,7 @@ const handleGeolocate = () => {
   position: absolute;
   bottom: 12px;
   right: 12px;
-  z-index: 3;
+  z-index: 1000;
   display: flex;
   flex-direction: column;
   gap: 4px;

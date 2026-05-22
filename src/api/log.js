@@ -7,3 +7,7 @@ export function getLoginLogs(params) {
 export function getOperationLogs(params) {
   return request.get('/log/operation', { params })
 }
+
+export function deleteOperationLogs(ids) {
+  return request.delete('/log/operation', { data: { ids } })
+}
