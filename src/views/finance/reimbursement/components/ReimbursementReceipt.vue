@@ -50,7 +50,7 @@
                 <td>百</td><td>十</td><td>万</td><td>千</td><td>百</td><td>十</td><td>元</td><td>角</td><td>分</td>
               </tr>
               <tr v-for="ri in 5" :key="'r' + ri">
-                <td class="td-data filled-data">{{ page.items[ri - 1] ? page.items[ri - 1].projectName : '' }}</td>
+                <td class="td-data filled-data">{{ page.items[ri - 1] ? formatProjectLabel(page.items[ri - 1]) : '' }}</td>
                 <td class="filled-data word-wrap-cell">{{ page.items[ri - 1] ? page.items[ri - 1].remark : '' }}</td>
                 <td v-for="ci in 9" :key="ci" class="filled-data">{{ page.items[ri - 1] ? splitAmount(page.items[ri - 1].amount)[ci - 1] : '' }}</td>
                 <td v-if="ri === 3" rowspan="4" style="vertical-align: middle; font-size: 1.4cqw;">
@@ -113,6 +113,19 @@ const pages = computed(() => {
   }
   return result
 })
+
+function formatProjectLabel(item) {
+  if (!item) return ''
+  const name = item.projectName || ''
+  const dateStr = item.consumeDate || item.consume_date || ''
+  if (!dateStr) return name
+  // 从日期字符串中提取 mm-dd，支持 YYYY-MM-DD 或 YYYY/MM/DD 等格式
+  const match = dateStr.match(/[-/](\d{1,2})[-/](\d{1,2})/)
+  if (!match) return name
+  const mm = match[1].padStart(2, '0')
+  const dd = match[2].padStart(2, '0')
+  return `${mm}-${dd} ${name}`
+}
 
 function splitAmount(amount) {
   const fen = Math.round(parseFloat(amount || 0) * 100)

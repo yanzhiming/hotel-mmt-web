@@ -99,7 +99,9 @@
             </div>
             <el-table v-if="linkedExpenses.length > 0" :data="linkedExpenses" size="small" border
               max-height="200">
-              <el-table-column prop="projectName" label="项目名称" width="100" show-overflow-tooltip />
+              <el-table-column label="项目名称" width="130" show-overflow-tooltip>
+                <template #default="{ row }">{{ formatProjectWithDate(row) }}</template>
+              </el-table-column>
               <el-table-column prop="amount" label="金额" width="100">
                 <template #default="{ row }">¥{{ row.amount }}</template>
               </el-table-column>
@@ -167,7 +169,9 @@
         <el-divider />
         <h4>关联支出明细 ({{ detail.items ? detail.items.length : 0 }} 笔)</h4>
         <el-table :data="detail.items || []" size="small" border max-height="300">
-          <el-table-column prop="projectName" label="项目名称" width="100" show-overflow-tooltip />
+          <el-table-column label="项目名称" width="130" show-overflow-tooltip>
+            <template #default="{ row }">{{ formatProjectWithDate(row) }}</template>
+          </el-table-column>
           <el-table-column prop="amount" label="金额" width="100">
             <template #default="{ row }">¥{{ row.amount }}</template>
           </el-table-column>
@@ -264,6 +268,18 @@ const reimbStatusType = (status) => {
 const reimbStatusLabel = (status) => {
   const map = { draft: '草稿', submitted: '已提交公司', auditing: '财务审核中', rejected: '已驳回', paid: '已打款' }
   return map[status] || status
+}
+
+const formatProjectWithDate = (item) => {
+  if (!item) return ''
+  const name = item.projectName || ''
+  const dateStr = item.consumeDate || item.consume_date || ''
+  if (!dateStr) return name
+  const match = dateStr.match(/[-/](\d{1,2})[-/](\d{1,2})/)
+  if (!match) return name
+  const mm = match[1].padStart(2, '0')
+  const dd = match[2].padStart(2, '0')
+  return `${mm}-${dd} ${name}`
 }
 
 const getList = async () => {
