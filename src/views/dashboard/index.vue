@@ -108,7 +108,7 @@ import { Refresh as RefreshIcon } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
 import { getReviewHotels, getReviewData } from '@/api/review'
 import { getAnnouncement, updateAnnouncement } from '@/api/announcement'
-import { getWeightRow, calculateWeightedSums, calculateScore } from '@/utils/scoreEngine'
+import { getWeightRow, calculateCombinedScore } from '@/utils/scoreEngine'
 import MessageBoard from '@/components/MessageBoard.vue'
 import { getIncomeExpenseStats } from '@/api/finance'
 
@@ -164,9 +164,8 @@ const scoreData = computed(() => {
   const days = daysSinceOpening.value ?? 180
   const { weights } = getWeightRow(days, totalReviews180.value)
   const today = new Date()
-  const { a, b, c, d, totalRaw } = calculateWeightedSums(reviewRows.value, weights, today)
-  const score = calculateScore(a, b, c, d)
-  return { score, total_reviews: totalRaw }
+  const result = calculateCombinedScore(reviewRows.value, weights, today)
+  return { score: result.score, total_reviews: result.totalRaw }
 })
 
 const scoreColorClass = computed(() => {

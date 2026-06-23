@@ -407,7 +407,7 @@ import { updateHotel } from '@/api/hotel'
 import {
   getWeightRow,
   calculateWeightedSums,
-  calculateScore,
+  calculateCombinedScore,
   calculateNeededExcellent,
   getStarLevel
 } from '@/utils/scoreEngine'
@@ -613,8 +613,12 @@ const weightedSums = computed(() => {
 
 // 当前分数
 const currentScore = computed(() => {
-  const { a, b, c, d } = weightedSums.value
-  return calculateScore(a, b, c, d)
+  if (allReviewData.value.length === 0) return null
+  const today = new Date()
+  const maxDays = totalDays.value
+  const data = allReviewData.value.slice(0, maxDays)
+  const result = calculateCombinedScore(data, weightInfo.value.weights, today)
+  return result.score
 })
 
 // 分数颜色
@@ -644,8 +648,15 @@ const todayWeightedSums = computed(() => {
 })
 
 const todayScore = computed(() => {
-  const { a, b, c, d } = todayWeightedSums.value
-  return calculateScore(a, b, c, d)
+  if (allReviewData.value.length === 0) return null
+  const yesterday = new Date()
+  yesterday.setHours(0, 0, 0, 0)
+  yesterday.setDate(yesterday.getDate() - 1)
+  const maxDays = totalDays.value
+  // 从 index 1 开始（跳过今天），取 maxDays 天（昨天到 maxDays-1 天前）
+  const data = allReviewData.value.slice(1, maxDays + 1)
+  const result = calculateCombinedScore(data, todayWeightInfo.value.weights, yesterday)
+  return result.score
 })
 
 const todayScoreColorClass = computed(() => {

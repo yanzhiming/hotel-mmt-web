@@ -1,7 +1,14 @@
 /**
  * 点评分数计算引擎 (前端版本)
- * 核心公式: 5 * (3a + b - c - 3d) / [3 * (a + b + c + d)]
+ *
+ * 新旧规则合并版 (2026-06-17 起):
+ * - 6月17日之前(旧数据): 优=3分, 良=1分, 中=-1分, 差=-3分
+ * - 6月17日及之后(新数据): 优=5分, 良=4分, 中=3分, 差=1分
+ * - 旧数据用旧公式 + 新数据用新公式 → 按加权总数加权平均合并
  */
+
+// 新旧规则分界日期
+export const CUTOFF_DATE = '2026-06-17'
 
 // 180天点评 >= 50 时使用的权重表 (18个周期)
 export const WEIGHT_TABLE_180 = [
@@ -98,7 +105,12 @@ export function calculateWeightedSums(reviewRows, weights, referenceDate) {
   return { a, b, c, d, totalRaw }
 }
 
-export function calculateScore(a, b, c, d) {
+/**
+ * 旧公式: 5 * (3a + b - c - 3d) / [3 * (a + b + c + d)]
+ * 用于 6月17日之前的历史数据
+ * @returns {number|null} 分数 (0-5), 无数据时返回 null
+ */
+export function calculateOldScore(a, b, c, d) {
   const denominator = 3 * (a + b + c + d)
   if (denominator === 0) return null
 
@@ -106,6 +118,88 @@ export function calculateScore(a, b, c, d) {
   let score = numerator / denominator
   score = Math.max(0, Math.min(5, score))
   return Math.round(score * 10000) / 10000
+}
+
+/**
+ * 新公式: (5a + 4b + 3c + d) / (a + b + c + d)
+ * 用于 6月17日及之后的新数据
+ * @returns {number|null} 分数 (0-5), 无数据时返回 null
+ */
+export function calculateNewScore(a, b, c, d) {
+  const denominator = a + b + c + d
+  if (denominator === 0) return null
+
+  const score = (5 * a + 4 * b + 3 * c + d) / denominator
+  return Math.max(0, Math.min(5, Math.round(score * 10000) / 10000))
+}
+
+/**
+ * 计算最终分数 (旧公式, 向后兼容)
+ * 公式: 5 * (3a + b - c - 3d) / [3 * (a + b + c + d)]
+ * @returns {number|null} 分数 (0-5), 无数据时返回 null
+ */
+export function calculateScore(a, b, c, d) {
+  return calculateOldScore(a, b, c, d)
+}
+
+/**
+ * 合并评分: 旧数据(旧公式) + 新数据(新公式) → 按加权总数加权平均
+ *
+ * 逻辑:
+ * 1. 将点评数据按分界日期(CUTOFF_DATE)分为旧数据和新数据
+ * 2. 分别计算各自的加权总和 (a,b,c,d)
+ * 3. 旧数据用旧公式算分, 新数据用新公式算分
+ * 4. 按各自的加权总数 (a+b+c+d) 加权平均得到最终分
+ *
+ * @param {Array} reviewRows - 点评数据数组，每项含 review_date/date, excellent, good, fair, poor
+ * @param {number[]} weights - 权重数组
+ * @param {Date|string} referenceDate - 参考日期
+ * @param {string} [cutoffDate=CUTOFF_DATE] - 新旧分界日期 (YYYY-MM-DD)
+ * @returns {{ score: number|null, oldScore: number|null, newScore: number|null, oldWeighted: number, newWeighted: number, totalRaw: number }}
+ */
+export function calculateCombinedScore(reviewRows, weights, referenceDate, cutoffDate = CUTOFF_DATE) {
+  // 分割数据
+  const oldRows = []
+  const newRows = []
+  for (const row of reviewRows) {
+    const d = row.review_date || row.date
+    if (d < cutoffDate) {
+      oldRows.push(row)
+    } else {
+      newRows.push(row)
+    }
+  }
+
+  // 计算旧数据的加权总和 (用相同的时间权重)
+  const oldSums = calculateWeightedSums(oldRows, weights, referenceDate)
+  // 计算新数据的加权总和
+  const newSums = calculateWeightedSums(newRows, weights, referenceDate)
+
+  // 旧数据用旧公式
+  const oldScore = calculateOldScore(oldSums.a, oldSums.b, oldSums.c, oldSums.d)
+  // 新数据用新公式
+  const newScore = calculateNewScore(newSums.a, newSums.b, newSums.c, newSums.d)
+
+  // 各自的加权总数作为权重
+  const oldWeighted = oldSums.a + oldSums.b + oldSums.c + oldSums.d
+  const newWeighted = newSums.a + newSums.b + newSums.c + newSums.d
+  const totalWeighted = oldWeighted + newWeighted
+
+  let score = null
+  if (totalWeighted > 0) {
+    const oldVal = oldScore !== null ? oldScore * oldWeighted : 0
+    const newVal = newScore !== null ? newScore * newWeighted : 0
+    score = Math.round((oldVal + newVal) / totalWeighted * 10000) / 10000
+  }
+
+  return {
+    score,
+    oldScore,
+    newScore,
+    oldWeighted,
+    newWeighted,
+    totalRaw: oldSums.totalRaw + newSums.totalRaw,
+  }
 }
 
 /**
