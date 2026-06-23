@@ -94,6 +94,7 @@
                   <span class="channel-score-value">{{ channelScore !== null ? channelScore.toFixed(4) : '--' }}</span>
                   <span class="channel-score-label">/ 5</span>
                 </div>
+                <div v-if="channelScore !== null" class="star-level">{{ getStarLevel(channelScore) }}</div>
               </div>
             </el-card>
 
@@ -107,6 +108,7 @@
                   <span class="score-value">{{ todayScore !== null ? todayScore.toFixed(4) : '--' }}</span>
                   <span class="score-label">/ 5</span>
                 </div>
+                <div v-if="todayScore !== null" class="star-level">{{ getStarLevel(todayScore) }}</div>
                 <div v-if="todayScore === null" class="no-data">暂无评分数据</div>
                 <div class="score-hint">（日期和权重均往前推一天）</div>
               </el-card>
@@ -119,6 +121,7 @@
                   <span class="score-value">{{ currentScore !== null ? currentScore.toFixed(4) : '--' }}</span>
                   <span class="score-label">/ 5</span>
                 </div>
+                <div v-if="currentScore !== null" class="star-level">{{ getStarLevel(currentScore) }}</div>
                 <div v-if="currentScore === null" class="no-data">暂无评分数据</div>
                 <div class="score-compare" v-if="scoreDiffInfo.trend">
                   <span class="compare-label">与今日官网分数相比：</span>
@@ -380,7 +383,14 @@
           <li>代入公式计算最终得分。</li>
         </ol>
 
-        <h4>五、目标推算</h4>
+        <h4>五、桃心星级对应标准</h4>
+        <el-table :data="starLevelMapping" border size="small" class="rule-table" :fit="true">
+          <el-table-column prop="star" label="桃心等级" min-width="80" align="center" />
+          <el-table-column prop="range" label="官网评分区间" min-width="180" align="center" />
+        </el-table>
+        <p class="rule-note">平台会定期微调桃心对应分数区间，以保证各星级酒店数量占比均衡。</p>
+
+        <h4>六、目标推算</h4>
         <p>目标推算工具根据当前加权数据，反向计算达到目标分数所需的额外优评数量。设定目标日期后，系统会模拟现有数据在目标日期的老化效果，并将所需优评均匀分配到每天。</p>
       </div>
     </el-dialog>
@@ -398,7 +408,8 @@ import {
   getWeightRow,
   calculateWeightedSums,
   calculateScore,
-  calculateNeededExcellent
+  calculateNeededExcellent,
+  getStarLevel
 } from '@/utils/scoreEngine'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Top, InfoFilled } from '@element-plus/icons-vue'
@@ -415,6 +426,13 @@ const ruleWeightExample = [
   { period: '第3周期', days: '21 ~ 30天', weight: '递减（如 8.10%）' },
   { period: '...', days: '...', weight: '逐步降低' },
   { period: '最后周期', days: '171 ~ 180天', weight: '最低（如 3.30%）' },
+]
+const starLevelMapping = [
+  { star: '5♥', range: '(4.6, 5.0]' },
+  { star: '4.5♥', range: '(4.3, 4.6]' },
+  { star: '4♥', range: '(4.0, 4.3]' },
+  { star: '3.5♥', range: '(3.6, 4.0]' },
+  { star: '3♥', range: '[0, 3.6]' },
 ]
 
 // 权限判断
@@ -1377,6 +1395,14 @@ onUnmounted(() => {
   color: #909399;
   font-size: 12px;
   padding-top: 8px;
+}
+
+.star-level {
+  text-align: center;
+  font-size: 24px;
+  color: #e6a23c;
+  font-weight: 700;
+  padding: 4px 0 8px;
 }
 
 .score-date-range {

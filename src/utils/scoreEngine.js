@@ -31,7 +31,7 @@ export const WEIGHT_TABLE_360 = [
   [58.60, 41.40],
   [43.80, 30.90, 25.30],
   [35.90, 25.40, 17.90, 17.90],
-  [30.90, 21.90, 15.50, 13.70, 13.80],
+  [30.90, 21.90, 17.90, 15.50, 13.80],
   [27.50, 19.40, 15.90, 13.70, 12.40, 11.10],
   [24.90, 17.60, 14.40, 12.40, 11.20, 10.10, 9.40],
   [22.80, 16.20, 13.20, 11.40, 10.30, 9.30, 8.60, 8.20],
@@ -106,6 +106,20 @@ export function calculateScore(a, b, c, d) {
   let score = numerator / denominator
   score = Math.max(0, Math.min(5, score))
   return Math.round(score * 10000) / 10000
+}
+
+/**
+ * 根据分数获取桃心星级
+ * @param {number|null} score - 评分 (0-5)
+ * @returns {string|null} 桃心星级, 如 "5♥", "4.5♥", 无数据返回 null
+ */
+export function getStarLevel(score) {
+  if (score === null || score === undefined) return null
+  if (score <= 3.6) return '3♥'
+  if (score <= 4.0) return '3.5♥'
+  if (score <= 4.3) return '4♥'
+  if (score <= 4.6) return '4.5♥'
+  return '5♥'
 }
 
 export function calculateNeededExcellent(a, b, c, d, targetScore, latestWeight) {
