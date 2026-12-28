@@ -1,38 +1,30 @@
 main:
   push:
-    eo_deploy:
-      name: MMT-Web
-      runner:
-        cpus: 4
-      docker:
-        image: docker.cnb.cool/arsrna/dev-env/node22
-        volumes:
-          - /root/.npm:cow
-          - /root/.pnpm-store:cow
-          - /workspace/node_modules:cow
-          - /workspace/node_modules/.vite:cow
-      git:
-        enable: true
-        submodules: false
+    github_sync:
+      imports:
+        - https://cnb.cool/yanzhiming/config-vault/-/blob/main/github.yml
       stages:
-        - name: 安装项目依赖
-          script:
-            - npm i
-        - name: 构建 Vite 项目
-          script:
-            - npm run build
-            - ls -l dist
-        - name: 部署到 EdgeOne Pages
-          imports:
-            - https://cnb.cool/yanzhiming/mmt-token/-/blob/main/mmt-web.yml
-          image: tencentcom/deploy-eopages:latest
-          script:
-            - echo "EO_SECRET 导入状态：${EO_SECRET:0:10}***"
-            - edgeone pages deploy ./dist -n mmt-web -t $EO_SECRET
-          retry: 1
-          allowFailure: false
-      endStages:
-        - name: 清理冗余文件
-          script:
-            - rm -rf node_modules/.vite/*.tsbuildinfo
-      retry: 1
+        - name: 同步到 GitHub
+          image: tencentcom/git-sync
+          settings:
+            target_url: https://github.com/yanzhiming/hotel-mmt-web.git
+            auth_type: https
+            username: ${GITHUB_USERNAME}
+            password: ${GITHUB_TOKEN}
+            force: true
+            push_tags: true
+
+  tag_push:
+    github_sync:
+      imports:
+        - https://cnb.cool/yanzhiming/config-vault/-/blob/main/github.yml
+      stages:
+        - name: 同步标签到 GitHub
+          image: tencentcom/git-sync
+          settings:
+            target_url: https://github.com/yanzhiming/hotel-mmt-web.git
+            auth_type: https
+            username: ${GITHUB_USERNAME}
+            password: ${GITHUB_TOKEN}
+            force: true
+            push_tags: true
